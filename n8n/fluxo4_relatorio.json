@@ -1,0 +1,213 @@
+{
+  "name": "Fluxo 4 · Relatório semanal por e-mail",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "159d7483-4c53-4ae9-90dc-4ac509de9470",
+      "name": "Toda segunda às 8h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "COLE_AQUI_O_LINK_DA_SUA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Clientes"
+        }
+      },
+      "id": "83709a19-5db5-4c28-b910-54937f33cbaf",
+      "name": "Ler clientes",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets (sua conta)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "COLE_AQUI_O_LINK_DA_SUA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Visitas"
+        }
+      },
+      "id": "cf674484-858d-404b-9deb-5f88529d5024",
+      "name": "Ler visitas",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets (sua conta)"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "COLE_AQUI_O_LINK_DA_SUA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Conversão"
+        }
+      },
+      "id": "36596796-852d-4184-895f-8a46bc7f1493",
+      "name": "Ler conversão",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets (sua conta)"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst clientes = $('Ler clientes').all().map(i => i.json);\nconst visitas = $('Ler visitas').all().map(i => i.json);\nconst conv = $('Ler conversão').all().map(i => i.json);\nconst leads = clientes.filter(c => c.Origem === 'Robô WhatsApp').length;\nconst agendadas = visitas.length;\nconst compareceram = visitas.filter(v => v.Status === 'Compareceu').length;\nconst vendas = conv.filter(c => String(c.Vendido).toUpperCase() === 'TRUE');\nconst fat = vendas.reduce((s, c) => s + Number(c['Valor da venda'] || 0), 0);\nconst taxa = leads ? (vendas.length / leads * 100).toFixed(1).replace('.', ',') + '%' : '0%';\nconst brl = n => 'R$ ' + Number(n).toLocaleString('pt-BR');\nconst card = (v, t, cor, escuro) => `<td style=\"background:${escuro ? '#1B1F24' : '#F1F3F5'};border-radius:10px;padding:14px;\">\n  <div style=\"font-size:28px;font-weight:bold;color:${cor};\">${v}</div><div style=\"font-size:13px;color:${escuro ? '#C9D0D8' : '#6C7A89'};\">${t}</div></td>`;\nconst linhas = vendas.map(v => {\n  const c = clientes.find(x => String(x.Telefone) === String(v.Telefone)) || {};\n  return `<tr><td>${c.Nome || v.Telefone}</td><td>${v['Carro vendido (ID)']}</td><td>${v.Vendedor}</td><td align=\"right\">${brl(v['Valor da venda'])}</td></tr>`;\n}).join('');\nconst html = `<div style=\"font-family:Arial,sans-serif;background:#E9EDF1;padding:20px;\">\n<table width=\"640\" align=\"center\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#fff;border-radius:12px;\">\n<tr><td style=\"background:#1B1F24;padding:22px 26px;color:#fff;\"><div style=\"font-size:12px;color:#9AA5B1;\">RELATÓRIO SEMANAL · ROBÔ DE ATENDIMENTO</div>\n<div style=\"font-size:22px;font-weight:bold;margin-top:6px;\">Resultados da semana</div></td></tr>\n<tr><td style=\"padding:18px;\"><table width=\"100%\" cellspacing=\"8\"><tr>${card(leads, 'leads atendidos', '#1FAF5A')}${card(agendadas, 'visitas agendadas', '#3A4652')}${card(compareceram, 'compareceram', '#F2A541')}</tr>\n<tr>${card(vendas.length, 'vendas fechadas', '#D7263D')}${card(taxa, 'taxa de conversão', '#D7263D')}${card(brl(fat), 'faturamento do robô', '#F2A541', true)}</tr></table></td></tr>\n<tr><td style=\"padding:6px 26px 22px;\"><b>Vendas fechadas</b><table width=\"100%\" cellpadding=\"6\" style=\"font-size:13px;margin-top:6px;\">\n<tr style=\"background:#2B3138;color:#fff;\"><td>Cliente</td><td>Carro</td><td>Vendedor</td><td align=\"right\">Valor</td></tr>${linhas}</table></td></tr>\n</table></div>`;\nreturn [{ json: { assunto: `Relatório semanal do robô: ${vendas.length} vendas, ${taxa} de conversão`, html } }];"
+      },
+      "id": "0107f8b8-dc8e-4935-9d9a-dc14e2b0a0ad",
+      "name": "Calcular indicadores e montar e-mail",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "email.do.gerente@concessionaria.com.br",
+        "subject": "={{ $json.assunto }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {}
+      },
+      "id": "af534a22-ecf1-448c-adc4-bd16b075105a",
+      "name": "Enviar ao gerente (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        300
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail (sua conta)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Toda segunda às 8h": {
+      "main": [
+        [
+          {
+            "node": "Ler clientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler clientes": {
+      "main": [
+        [
+          {
+            "node": "Ler visitas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler visitas": {
+      "main": [
+        [
+          {
+            "node": "Ler conversão",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler conversão": {
+      "main": [
+        [
+          {
+            "node": "Calcular indicadores e montar e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular indicadores e montar e-mail": {
+      "main": [
+        [
+          {
+            "node": "Enviar ao gerente (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Fortaleza"
+  },
+  "pinData": {}
+}

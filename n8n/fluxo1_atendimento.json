@@ -1,0 +1,664 @@
+{
+  "name": "Fluxo 1 · Atendimento automático (WhatsApp + Gemini)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ]
+      },
+      "id": "03a30ddc-c80b-4e3a-a3b3-184be63cf8dd",
+      "name": "WhatsApp Trigger",
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "",
+          "name": "WhatsApp Trigger (Meta)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.messages?.[0]?.type }}",
+              "rightValue": "text",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        }
+      },
+      "id": "bba736ab-ca65-468d-bc61-a625753ee6ee",
+      "name": "É mensagem de texto?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "telefone",
+              "type": "string",
+              "value": "={{ $json.messages[0].from }}"
+            },
+            {
+              "id": "2",
+              "name": "nome",
+              "type": "string",
+              "value": "={{ $json.contacts?.[0]?.profile?.name || '' }}"
+            },
+            {
+              "id": "3",
+              "name": "texto",
+              "type": "string",
+              "value": "={{ $json.messages[0].text.body }}"
+            }
+          ]
+        }
+      },
+      "id": "4f809a56-0c27-4868-8ffe-14cf5e9f4a04",
+      "name": "Dados da mensagem",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "COLE_AQUI_O_LINK_DA_SUA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Clientes"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Telefone"
+          ],
+          "value": {
+            "Telefone": "={{ $json.telefone }}",
+            "Nome": "={{ $json.nome }}",
+            "Origem": "Robô WhatsApp"
+          }
+        }
+      },
+      "id": "9ba9ce21-bd5a-499a-9c34-c051f45d16b5",
+      "name": "Cadastrar ou atualizar cliente",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets (sua conta)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Dados da mensagem').item.json.texto }}",
+        "options": {
+          "systemMessage": "Você é o atendente virtual da concessionária no WhatsApp. Fale em português, de forma simpática e curta (no máximo 4 linhas).\nUse a ferramenta \"Consultar carros\" para responder sobre modelos, versões, preços e disponibilidade.\nRegras:\n- Nunca invente carro, preço ou condição. Só ofereça carros com Status \"Disponível\".\n- Desconto, financiamento e avaliação de carro na troca: diga que um vendedor vai cuidar disso.\n- Se o carro pedido não existir, ofereça um parecido da mesma categoria.\n- Se a pergunta não puder ser respondida com os dados da loja (ex.: garantia, entrega, horário de feriado), NÃO invente: diga que vai verificar com a equipe e marque \"sem_resposta\": true com um \"assunto\" curto (Troca, Horário, Garantia, Entrega, Acessórios, Financiamento ou Outro).\n- Sempre tente convidar o cliente para visitar a loja ou fazer um test drive, e pergunte dia e horário.\nResponda SEMPRE em JSON, sem texto fora dele, neste formato:\n{\"resposta\": \"texto para o cliente\", \"carro_id\": \"C005 ou vazio\", \"visita\": {\"data\": \"AAAA-MM-DD ou vazio\", \"horario\": \"HH:MM ou vazio\", \"motivo\": \"Test drive ou Conhecer a loja ou vazio\"}, \"sem_resposta\": false, \"assunto\": \"\"}"
+        }
+      },
+      "id": "68f4173f-a206-4cdc-aa35-8b5ddbfdfdc7",
+      "name": "Agente de atendimento",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-flash-lite-latest",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "7afee13c-1199-4e88-bff6-6a5dd75fb14c",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        820,
+        520
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "",
+          "name": "Gemini (Google AI Studio)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Dados da mensagem').item.json.telefone }}",
+        "contextWindowLength": 10
+      },
+      "id": "9635774e-574a-4d5a-ac9b-345f9d44f1fa",
+      "name": "Memória por telefone",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        960,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Lista os carros da loja com ID, modelo, versão, ano, preço, status e destaques.",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "COLE_AQUI_O_LINK_DA_SUA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Carros"
+        }
+      },
+      "id": "8efd81f1-e31b-4bac-9d5e-0287494ed8cb",
+      "name": "Consultar carros",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        1100,
+        520
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets (sua conta)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst bruto = $json.output || '';\nlet r;\ntry { r = JSON.parse(bruto.replace(/```json|```/g, '').trim()); }\ncatch (e) { r = { resposta: bruto, carro_id: '', visita: {} }; }\nconst msg = $('Dados da mensagem').first().json;\nreturn [{ json: { ...r, telefone: msg.telefone, nome: msg.nome } }];"
+      },
+      "id": "4b86bd9a-77f4-4c8e-91d6-6c0a13a0700b",
+      "name": "Ler resposta do agente",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.carro_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      },
+      "id": "d4938040-37a2-4007-bb53-84bc877a7d61",
+      "name": "Tem carro na resposta?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "COLE_AQUI_O_LINK_DA_SUA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Carros"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "ID",
+              "lookupValue": "={{ $json.carro_id }}"
+            }
+          ]
+        }
+      },
+      "id": "a3e131d7-ae1f-4a04-840f-2d9bbdef6c20",
+      "name": "Buscar foto do carro",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1580,
+        100
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets (sua conta)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "COLE_AQUI_O_PHONE_NUMBER_ID_DA_META",
+        "recipientPhoneNumber": "={{ $('Ler resposta do agente').item.json.telefone }}",
+        "messageType": "image",
+        "mediaPath": "useMedialink",
+        "mediaLink": "={{ $json['Foto (link)'] }}",
+        "additionalFields": {
+          "mediaCaption": "={{ $json.Modelo }} {{ $json['Versão'] }} {{ $json.Ano }} · R$ {{ Number($json['Preço']).toLocaleString('pt-BR') }}"
+        }
+      },
+      "id": "25075c87-d0e1-49a9-9119-f257b5120a99",
+      "name": "Enviar foto",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        100
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp Cloud API (Meta)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.visita?.data }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      },
+      "id": "dfc4eec3-1169-475a-a6d5-0a9226009741",
+      "name": "Tem visita marcada?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "COLE_AQUI_O_LINK_DA_SUA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Visitas"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID visita": "={{ 'V' + Date.now().toString().slice(-6) }}",
+            "Telefone": "={{ $json.telefone }}",
+            "Nome": "={{ $json.nome }}",
+            "Carro (ID)": "={{ $json.carro_id }}",
+            "Motivo": "={{ $json.visita.motivo }}",
+            "Data": "={{ $json.visita.data }}",
+            "Horário": "={{ $json.visita.horario }}",
+            "Status": "Agendada",
+            "Lembrete 2 dias enviado": "FALSE",
+            "Lembrete do dia enviado": "FALSE"
+          }
+        }
+      },
+      "id": "b4f68fec-8d22-4d2e-b5dc-7efd16fb48c0",
+      "name": "Gravar visita",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1580,
+        420
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets (sua conta)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "COLE_AQUI_O_PHONE_NUMBER_ID_DA_META",
+        "recipientPhoneNumber": "={{ $('Ler resposta do agente').item.json.telefone }}",
+        "textBody": "={{ $('Ler resposta do agente').item.json.resposta }}"
+      },
+      "id": "a7560759-c201-43e4-978e-83342c31dad1",
+      "name": "Enviar resposta",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1580,
+        260
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp Cloud API (Meta)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.sem_resposta }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      },
+      "id": "764ea93e-03bc-4c95-a8e7-6cf2b9fcba70",
+      "name": "Pergunta sem resposta?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "COLE_AQUI_O_LINK_DA_SUA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Perguntas sem resposta"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Data e hora": "={{ $now.setZone('America/Fortaleza').toFormat('yyyy-MM-dd HH:mm') }}",
+            "Telefone": "={{ $json.telefone }}",
+            "Nome": "={{ $json.nome }}",
+            "Pergunta do cliente": "={{ $('Dados da mensagem').item.json.texto }}",
+            "Assunto": "={{ $json.assunto || 'Outro' }}",
+            "Status": "Pendente"
+          }
+        }
+      },
+      "id": "d0b21944-473a-4c11-95c5-3f1b30b527e2",
+      "name": "Registrar pergunta sem resposta",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1580,
+        620
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets (sua conta)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "É mensagem de texto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dados da mensagem": {
+      "main": [
+        [
+          {
+            "node": "Cadastrar ou atualizar cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cadastrar ou atualizar cliente": {
+      "main": [
+        [
+          {
+            "node": "Agente de atendimento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente de atendimento": {
+      "main": [
+        [
+          {
+            "node": "Ler resposta do agente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler resposta do agente": {
+      "main": [
+        [
+          {
+            "node": "Tem carro na resposta?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Tem visita marcada?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Pergunta sem resposta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar foto do carro": {
+      "main": [
+        [
+          {
+            "node": "Enviar foto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar foto": {
+      "main": [
+        [
+          {
+            "node": "Enviar resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem visita marcada?": {
+      "main": [
+        [
+          {
+            "node": "Gravar visita",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É mensagem de texto?": {
+      "main": [
+        [
+          {
+            "node": "Dados da mensagem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem carro na resposta?": {
+      "main": [
+        [
+          {
+            "node": "Buscar foto do carro",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente de atendimento",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memória por telefone": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agente de atendimento",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar carros": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente de atendimento",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pergunta sem resposta?": {
+      "main": [
+        [
+          {
+            "node": "Registrar pergunta sem resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Fortaleza"
+  },
+  "pinData": {}
+}

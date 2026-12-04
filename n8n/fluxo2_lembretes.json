@@ -1,0 +1,203 @@
+{
+  "name": "Fluxo 2 · Lembretes de visita",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "78bebd25-2699-4961-9a13-0e29c2101166",
+      "name": "De hora em hora",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "COLE_AQUI_O_LINK_DA_SUA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Visitas"
+        }
+      },
+      "id": "b258f3ea-4548-4136-80ff-587d94631b7e",
+      "name": "Ler visitas",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets (sua conta)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Visita daqui a 2 dias -> pede confirmação. Visita hoje, até 2h antes -> \"Já está a caminho?\"\nconst agora = new Date();\nconst hoje = agora.toISOString().slice(0, 10);\nconst daqui2 = new Date(agora.getTime() + 2 * 86400000).toISOString().slice(0, 10);\nconst saida = [];\nfor (const item of $input.all()) {\n  const v = item.json;\n  if (['Cancelada', 'Compareceu', 'Não compareceu'].includes(v.Status)) continue;\n  if (v.Data === daqui2 && String(v['Lembrete 2 dias enviado']).toUpperCase() !== 'TRUE') {\n    saida.push({ json: { ...v, tipo: '2dias', template: 'confirmar_visita' } });\n  }\n  if (v.Data === hoje && String(v['Lembrete do dia enviado']).toUpperCase() !== 'TRUE') {\n    const [h, m] = String(v['Horário']).split(':').map(Number);\n    const horaVisita = new Date(`${hoje}T${String(h).padStart(2,'0')}:${String(m||0).padStart(2,'0')}:00`);\n    const faltaMin = (horaVisita - agora) / 60000;\n    if (faltaMin > 0 && faltaMin <= 120) saida.push({ json: { ...v, tipo: 'dia', template: 'lembrete_visita_hoje' } });\n  }\n}\nreturn saida;"
+      },
+      "id": "9e56eada-4cc5-4fef-9a32-dd13f1104763",
+      "name": "Quem precisa de lembrete",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendTemplate",
+        "phoneNumberId": "COLE_AQUI_O_PHONE_NUMBER_ID_DA_META",
+        "recipientPhoneNumber": "={{ $json.Telefone }}",
+        "template": "={{ $json.template }}|pt_BR",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "type": "text",
+                    "text": "={{ $json.Nome.split(' ')[0] }}"
+                  },
+                  {
+                    "type": "text",
+                    "text": "={{ $json.Data.split('-').reverse().join('/') }}"
+                  },
+                  {
+                    "type": "text",
+                    "text": "={{ $json['Horário'] }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "331836b2-fc28-4677-89d3-770efa814086",
+      "name": "Enviar lembrete (template)",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        660,
+        300
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp Cloud API (Meta)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "COLE_AQUI_O_LINK_DA_SUA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Visitas"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "ID visita"
+          ],
+          "value": {
+            "ID visita": "={{ $('Quem precisa de lembrete').item.json['ID visita'] }}",
+            "Lembrete 2 dias enviado": "={{ $('Quem precisa de lembrete').item.json.tipo === '2dias' ? 'TRUE' : $('Quem precisa de lembrete').item.json['Lembrete 2 dias enviado'] }}",
+            "Lembrete do dia enviado": "={{ $('Quem precisa de lembrete').item.json.tipo === 'dia' ? 'TRUE' : $('Quem precisa de lembrete').item.json['Lembrete do dia enviado'] }}"
+          }
+        }
+      },
+      "id": "e9cfaede-a5be-4502-9d83-6f44c0e6e539",
+      "name": "Marcar lembrete enviado",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets (sua conta)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "De hora em hora": {
+      "main": [
+        [
+          {
+            "node": "Ler visitas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler visitas": {
+      "main": [
+        [
+          {
+            "node": "Quem precisa de lembrete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quem precisa de lembrete": {
+      "main": [
+        [
+          {
+            "node": "Enviar lembrete (template)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar lembrete (template)": {
+      "main": [
+        [
+          {
+            "node": "Marcar lembrete enviado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Fortaleza"
+  },
+  "pinData": {}
+}

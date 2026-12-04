@@ -1,0 +1,144 @@
+{
+  "name": "Fluxo 3 · Parabéns de aniversário",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "6ba74a01-7aec-4729-b3da-66dcc09c7d12",
+      "name": "Todo dia às 9h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "COLE_AQUI_O_LINK_DA_SUA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Clientes"
+        }
+      },
+      "id": "5461f046-ddf5-4d17-a299-0a27317096df",
+      "name": "Ler clientes",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets (sua conta)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst hoje = new Date();\nconst mmdd = `${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;\nreturn $input.all().filter(i => {\n  const c = i.json;\n  const autorizou = String(c['Autoriza mensagens']).toUpperCase() === 'TRUE';\n  return autorizou && String(c['Data de nascimento']).slice(5, 10) === mmdd;\n});"
+      },
+      "id": "5c80b586-f0a7-4b6a-ad5a-c33816d53931",
+      "name": "Aniversariantes que autorizaram",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendTemplate",
+        "phoneNumberId": "COLE_AQUI_O_PHONE_NUMBER_ID_DA_META",
+        "recipientPhoneNumber": "={{ $json.Telefone }}",
+        "template": "feliz_aniversario|pt_BR",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "type": "text",
+                    "text": "={{ $json.Nome.split(' ')[0] }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "ed4769c3-d57a-497a-9be8-624b8cb576b3",
+      "name": "Enviar parabéns (template)",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        660,
+        300
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp Cloud API (Meta)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Todo dia às 9h": {
+      "main": [
+        [
+          {
+            "node": "Ler clientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler clientes": {
+      "main": [
+        [
+          {
+            "node": "Aniversariantes que autorizaram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aniversariantes que autorizaram": {
+      "main": [
+        [
+          {
+            "node": "Enviar parabéns (template)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Fortaleza"
+  },
+  "pinData": {}
+}
