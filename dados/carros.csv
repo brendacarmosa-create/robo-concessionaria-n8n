@@ -1,0 +1,12 @@
+ID,Marca,Modelo,Versão,Ano,Condição,Km,Cor,Câmbio,Combustível,Preço,Status,Categoria,Destaques,Foto (link)
+C001,Chevrolet,Onix,LT 1.0 Turbo,2025,Novo,0,Branco,Automático,Flex,109990,Disponível,Hatch,"Econômico, MyLink com Android Auto e Apple CarPlay, 6 airbags",https://brendacarmosa-create.github.io/robo-concessionaria-n8n/fotos/c001.jpg
+C002,Chevrolet,Tracker,Premier 1.2 Turbo,2025,Novo,0,Cinza,Automático,Flex,179990,Disponível,SUV,"Teto solar panorâmico, alerta de ponto cego",https://brendacarmosa-create.github.io/robo-concessionaria-n8n/fotos/c002.jpg
+C003,Volkswagen,Polo,Highline 1.0 TSI,2024,Seminovo,18500,Preto,Automático,Flex,104900,Vendido,Hatch,"Único dono, revisões na concessionária",https://brendacarmosa-create.github.io/robo-concessionaria-n8n/fotos/c003.jpg
+C004,Volkswagen,T-Cross,Comfortline 1.0 TSI,2025,Novo,0,Prata,Automático,Flex,159990,Disponível,SUV,"Painel digital, porta-malas de 373 L",https://brendacarmosa-create.github.io/robo-concessionaria-n8n/fotos/c004.jpg
+C005,Toyota,Corolla,XEi 2.0,2024,Seminovo,22000,Prata,CVT,Flex,149900,Disponível,Sedã,"Garantia de fábrica até 2027, bancos em couro",https://brendacarmosa-create.github.io/robo-concessionaria-n8n/fotos/c005.jpg
+C006,Toyota,Hilux,SRV 2.8 Diesel 4x4,2023,Seminovo,41000,Branco,Automático,Diesel,259900,Reservado,Picape,"Picape 4x4, capota marítima, engate",https://brendacarmosa-create.github.io/robo-concessionaria-n8n/fotos/c006.jpg
+C008,Hyundai,Creta,Limited 1.0 Turbo,2025,Novo,0,Azul,Automático,Flex,164990,Disponível,SUV,"Piloto automático adaptativo, câmera de ré",https://brendacarmosa-create.github.io/robo-concessionaria-n8n/fotos/c008.jpg
+C009,Fiat,Strada,Volcano 1.3,2024,Seminovo,30100,Branco,Manual,Flex,109900,Disponível,Picape,"Cabine dupla, ótima para trabalho",https://brendacarmosa-create.github.io/robo-concessionaria-n8n/fotos/c009.jpg
+C010,Jeep,Compass,Longitude 1.3 T270,2024,Seminovo,28700,Cinza,Automático,Flex,169900,Disponível,SUV,"Multimídia 10,1"", revisões em dia",https://brendacarmosa-create.github.io/robo-concessionaria-n8n/fotos/c010.jpg
+C011,Honda,HR-V,EXL 1.5 Turbo,2025,Novo,0,Preto,CVT,Flex,189990,Disponível,SUV,"Honda Sensing, ar digital dual zone",https://brendacarmosa-create.github.io/robo-concessionaria-n8n/fotos/c011.jpg
+C012,Renault,Kwid,Zen 1.0,2024,Seminovo,15800,Branco,Manual,Flex,59900,Disponível,Hatch,"Mais barato da loja, ótimo para app e cidade",https://brendacarmosa-create.github.io/robo-concessionaria-n8n/fotos/c012.jpg

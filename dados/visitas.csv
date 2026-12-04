@@ -1,0 +1,12 @@
+ID visita,Telefone,Nome,Carro (ID),Motivo,Data,Horário,Status,Lembrete 2 dias enviado,Lembrete do dia enviado,Vendedor
+V001,5598991000001,Mariana Souza,C003,Test drive,2026-11-20,10:00,Compareceu,TRUE,TRUE,Ricardo
+V002,5598991000002,Carlos Pereira,C005,Conhecer a loja,2026-11-22,15:00,Compareceu,TRUE,TRUE,Juliana
+V003,5598991000003,Ana Beatriz Lima,C012,Test drive,2026-11-25,11:00,Não compareceu,TRUE,TRUE,Marcos
+V004,5598991000004,João Ferreira,C007,Test drive,2026-11-28,09:30,Compareceu,TRUE,TRUE,Ricardo
+V005,5598991000005,Fernanda Costa,C008,Test drive,2026-12-01,16:00,Compareceu,TRUE,TRUE,Juliana
+V006,5598991000007,Luciana Rocha,C002,Conhecer a loja,2026-12-02,14:00,Cancelada,TRUE,FALSE,Marcos
+V007,5598991000008,Rafael Martins,C010,Test drive,2026-12-04,10:00,Confirmada,TRUE,FALSE,Ricardo
+V008,5598991000010,Thiago Ribeiro,C009,Conhecer a loja,2026-12-04,16:30,Confirmada,TRUE,FALSE,Juliana
+V009,5598991000011,Camila Araújo,C011,Test drive,2026-12-06,09:30,Agendada,FALSE,FALSE,Marcos
+V010,5598991000013,Juliana Mendes,C005,Test drive,2026-12-06,14:00,Agendada,FALSE,FALSE,Ricardo
+V011,5598991000015,Larissa Barros,C001,Conhecer a loja,2026-12-09,11:00,Agendada,FALSE,FALSE,Juliana

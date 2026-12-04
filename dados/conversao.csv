@@ -1,0 +1,5 @@
+ID visita,Telefone,Vendido,Carro vendido (ID),Valor da venda,Data da venda,Vendedor
+V001,5598991000001,TRUE,C003,104900,2026-11-20,Ricardo
+V002,5598991000002,FALSE,,,,Juliana
+V004,5598991000004,TRUE,C007,72900,2026-11-29,Ricardo
+V005,5598991000005,FALSE,,,,Juliana
