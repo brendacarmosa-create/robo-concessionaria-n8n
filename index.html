@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robô de Atendimento WhatsApp · Concessionária (demo)</title>
+<meta name="description" content="Demonstração de um robô de atendimento no WhatsApp para concessionária, feito com n8n, Gemini e Google Sheets. Projeto de Brenda Carmosa.">
+<style>
+  :root {
+    --ink: #1B1F24; --ink2: #2B3138; --muted: #6C7A89; --line: #E2E7EC;
+    --bg: #F4F6F8; --card: #FFFFFF; --red: #D7263D; --green: #1FAF5A; --amber: #F2A541; --slate: #3A4652;
+    --wa-bg: #ECE5DD; --wa-me: #DCF8C6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, Helvetica, sans-serif; color: var(--ink2); background: var(--bg); line-height: 1.5; }
+  a { color: var(--red); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+  header { background: var(--ink); color: #fff; padding: 56px 0 64px; }
+  header .tag { display: inline-block; font-size: 12px; letter-spacing: 1.5px; color: #9AA5B1; text-transform: uppercase; }
+  header h1 { font-size: clamp(28px, 4vw, 44px); line-height: 1.15; margin: 10px 0 14px; max-width: 760px; }
+  header p { color: #C9D0D8; max-width: 680px; font-size: 17px; margin: 0; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .pill { background: #2B3138; color: #E9EDF1; border-radius: 999px; padding: 6px 14px; font-size: 13px; }
+  .pill b { color: var(--amber); }
+
+  section { padding: 56px 0 8px; }
+  h2 { font-size: 28px; color: var(--ink); margin: 0 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 26px; max-width: 720px; }
+
+  /* Demo do chat */
+  .demo { display: grid; grid-template-columns: 380px 1fr; gap: 36px; align-items: start; }
+  .phone { background: #111; border-radius: 36px; padding: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  .screen { background: var(--wa-bg); border-radius: 26px; overflow: hidden; display: flex; flex-direction: column; height: 640px; }
+  .wa-top { background: #075E54; color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--red); display: grid; place-items: center; font-size: 20px; }
+  .wa-top small { display: block; color: #B9E3D9; font-size: 12px; }
+  .msgs { flex: 1; overflow-y: auto; padding: 14px 10px; display: flex; flex-direction: column; gap: 8px; }
+  .msg { max-width: 82%; padding: 8px 10px 6px; border-radius: 10px; font-size: 14px; box-shadow: 0 1px 1px rgba(0,0,0,.12); white-space: pre-line; }
+  .msg.bot { background: #fff; align-self: flex-start; border-top-left-radius: 2px; }
+  .msg.me { background: var(--wa-me); align-self: flex-end; border-top-right-radius: 2px; }
+  .msg img { width: 100%; border-radius: 8px; display: block; margin-bottom: 6px; background: #fff; }
+  .msg .hora { display: block; text-align: right; font-size: 10px; color: #8A939D; margin-top: 2px; }
+  .typing { align-self: flex-start; background: #fff; border-radius: 10px; padding: 8px 12px; font-size: 13px; color: var(--muted); }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px; background: #F0F0F0; }
+  .chip { flex: none; border: 1px solid #C9D0D8; background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+  .chip:hover { border-color: var(--green); color: var(--green); }
+  .composer { display: flex; gap: 8px; padding: 8px 10px 12px; background: #F0F0F0; }
+  .composer input { flex: 1; border: none; border-radius: 999px; padding: 10px 14px; font-size: 14px; outline: none; }
+  .composer button { border: none; background: #075E54; color: #fff; width: 42px; height: 42px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+
+  .explain .step { display: flex; gap: 14px; background: var(--card); border-radius: 14px; padding: 16px 18px; margin-bottom: 12px; }
+  .num { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--red); color: #fff; font-weight: 700; display: grid; place-items: center; }
+  .step h3 { margin: 0 0 2px; font-size: 16px; color: var(--ink); }
+  .step p { margin: 0; color: var(--muted); font-size: 14px; }
+  .note { background: #FFF6E5; border-radius: 12px; padding: 12px 16px; font-size: 14px; color: #6B4E16; }
+
+  /* Catálogo */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  .car { background: var(--card); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+  .car .img { aspect-ratio: 16/10; background: #fff; display: grid; place-items: center; overflow: hidden; position: relative; }
+  .car img { width: 100%; height: 100%; object-fit: contain; }
+  .car .ilu { position: absolute; left: 8px; bottom: 8px; background: rgba(27,31,36,.75); color: #fff; font-size: 10px; padding: 2px 8px; border-radius: 999px; }
+  .car .body { padding: 12px 14px 14px; }
+  .car .id { font-size: 12px; color: var(--muted); }
+  .car h3 { margin: 2px 0 2px; font-size: 17px; color: var(--ink); }
+  .car .meta { font-size: 13px; color: var(--muted); }
+  .car .preco { font-size: 20px; font-weight: 700; color: var(--ink); margin-top: 6px; }
+  .status { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 10px; margin-top: 6px; }
+  .st-Disponível { background: #E3F6EA; color: #137A3E; }
+  .st-Reservado { background: #FFF2D6; color: #8A5B00; }
+  .st-Vendido { background: #FBE3E6; color: #A11A2C; }
+
+  /* Fluxos */
+  .flows { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .flow { background: var(--card); border-radius: 14px; padding: 18px; }
+  .flow .ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; margin-bottom: 10px; }
+  .flow h3 { margin: 0 0 6px; font-size: 16px; color: var(--ink); }
+  .flow p { margin: 0 0 10px; font-size: 14px; color: var(--muted); }
+  .flow a { font-size: 13px; font-weight: 600; }
+  .arch { margin-top: 18px; background: var(--ink); color: #E9EDF1; border-radius: 14px; padding: 18px 22px; font-size: 15px; }
+  .arch b { color: var(--amber); }
+
+  /* Relatório */
+  .report { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: center; }
+  .report img { width: 100%; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.12); }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .kpi { background: var(--card); border-radius: 12px; padding: 14px 16px; }
+  .kpi b { display: block; font-size: 26px; color: var(--red); }
+  .kpi span { font-size: 13px; color: var(--muted); }
+
+  /* Arquivos */
+  .files { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .file { background: var(--card); border-radius: 12px; padding: 16px 18px; }
+  .file h3 { margin: 0 0 8px; font-size: 15px; color: var(--ink); }
+  .file ul { margin: 0; padding-left: 18px; font-size: 14px; }
+
+  footer { margin-top: 56px; background: var(--ink); color: #9AA5B1; padding: 28px 0; font-size: 13px; }
+  footer b { color: #fff; }
+
+  @media (max-width: 900px) {
+    .demo, .report { grid-template-columns: 1fr; }
+    .flows { grid-template-columns: 1fr 1fr; }
+    .files { grid-template-columns: 1fr; }
+    .phone { max-width: 400px; margin: 0 auto; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="tag">Projeto de automação · demonstração</span>
+    <h1>Robô de Atendimento no WhatsApp para Concessionária</h1>
+    <p>O cliente manda mensagem, o robô responde 24h com os carros e preços reais da loja, envia fotos, agenda o test drive, lembra da visita e, no fim da semana, mostra ao gerente quanto disso virou venda.</p>
+    <div class="pills">
+      <span class="pill"><b>n8n</b> · automação</span>
+      <span class="pill"><b>Gemini</b> · inteligência artificial</span>
+      <span class="pill"><b>WhatsApp Cloud API</b> · Meta</span>
+      <span class="pill"><b>Google Sheets</b> · bases de dados</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="wrap">
+      <h2>Converse com o robô</h2>
+      <p class="lead">Teste a conversa abaixo: toque em uma sugestão ou escreva, por exemplo, "quero um SUV", "tem Corolla?" ou "quero fazer um test drive no sábado às 10h".</p>
+      <div class="demo">
+        <div class="phone" aria-label="Simulação de conversa no WhatsApp">
+          <div class="screen">
+            <div class="wa-top">
+              <div class="avatar" aria-hidden="true">🚗</div>
+              <div><b>Concessionária</b><small>robô de atendimento · online</small></div>
+            </div>
+            <div class="msgs" id="msgs" aria-live="polite"></div>
+            <div class="chips" id="chips"></div>
+            <form class="composer" id="form">
+              <input id="entrada" autocomplete="off" placeholder="Mensagem" aria-label="Escreva uma mensagem">
+              <button type="submit" aria-label="Enviar">➤</button>
+            </form>
+          </div>
+        </div>
+        <div class="explain">
+          <div class="step"><div class="num">1</div><div><h3>O cliente chama no WhatsApp</h3><p>A mensagem chega ao n8n pela API oficial da Meta. O telefone é procurado na base de clientes: se for novo, é cadastrado na hora.</p></div></div>
+          <div class="step"><div class="num">2</div><div><h3>O Gemini entende e consulta os carros</h3><p>O agente de IA lê a pergunta, consulta a aba Carros e responde só com o que existe: nunca inventa preço ou carro.</p></div></div>
+          <div class="step"><div class="num">3</div><div><h3>Envia foto e convida para a loja</h3><p>Quando identifica o carro, o robô manda a foto com modelo e preço e convida para um test drive. A visita marcada vai para a aba Visitas.</p></div></div>
+          <div class="step"><div class="num">4</div><div><h3>Desconto e financiamento vão ao vendedor</h3><p>Negociação continua sendo com gente: o robô passa o cliente para o vendedor.</p></div></div>
+          <div class="step"><div class="num">5</div><div><h3>O que ele não sabe, ele anota</h3><p>Se o cliente pergunta algo que não está na planilha (garantia, entrega, feriado), o robô não inventa: avisa que vai verificar e registra a pergunta na aba Perguntas sem resposta, para a loja ensinar a resposta depois.</p></div></div>
+          <p class="note">Nesta página a conversa é simulada no navegador, com regras simples e os mesmos dados da planilha. No projeto real, quem responde é o fluxo do n8n com o Gemini (arquivo <a href="n8n/fluxo1_atendimento.json">fluxo1_atendimento.json</a>).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Catálogo que o robô consulta</h2>
+      <p class="lead">A aba Carros da planilha: 11 veículos com versão, preço, status e link da foto. O robô só oferece os que estão disponíveis.</p>
+      <div class="grid" id="catalogo"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Os quatro fluxos no n8n</h2>
+      <p class="lead">Cada fluxo é um arquivo pronto para importar no n8n (Menu › Import from File). Depois é só ligar as credenciais e o link da planilha.</p>
+      <div class="flows">
+        <div class="flow"><div class="ic" style="background:#E3F6EA">💬</div><h3>1 · Atendimento</h3><p>WhatsApp → cadastro do cliente → agente Gemini com memória → foto do carro → agenda visita → anota perguntas sem resposta → resposta.</p><a href="n8n/fluxo1_atendimento.json">Baixar fluxo</a></div>
+        <div class="flow"><div class="ic" style="background:#FBE3E6">🔔</div><h3>2 · Lembretes</h3><p>De hora em hora: confirma a visita 2 dias antes e lembra no dia, perto do horário.</p><a href="n8n/fluxo2_lembretes.json">Baixar fluxo</a></div>
+        <div class="flow"><div class="ic" style="background:#FFF2D6">🎂</div><h3>3 · Aniversário</h3><p>Todo dia às 9h: parabéns para quem faz aniversário e autorizou receber mensagens (LGPD).</p><a href="n8n/fluxo3_aniversario.json">Baixar fluxo</a></div>
+        <div class="flow"><div class="ic" style="background:#E6EAEE">📈</div><h3>4 · Relatório</h3><p>Toda segunda às 8h: calcula os indicadores e envia ao gerente um e-mail com o resultado.</p><a href="n8n/fluxo4_relatorio.json">Baixar fluxo</a></div>
+      </div>
+      <div class="arch"><b>Como as peças se ligam:</b> as fotos ficam hospedadas com link público, a planilha do Google Sheets guarda as 4 bases, o n8n roda numa VPS (ligado 24h) e conversa com o WhatsApp da Meta e com o Gemini.</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Relatório semanal para o gerente</h2>
+      <p class="lead">O vendedor marca na aba Conversão quem comprou. O n8n junta tudo e manda o resumo por e-mail.</p>
+      <div class="report">
+        <img src="relatorio/email.jpg" alt="Exemplo do e-mail de relatório semanal com leads, visitas, vendas, conversão e faturamento">
+        <div>
+          <div class="kpis" id="kpis"></div>
+          <p class="lead" style="margin-top:16px">Números calculados a partir das bases de teste (<a href="dados/">pasta dados</a>). Veja também o <a href="relatorio/email.html">modelo do e-mail em HTML</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Arquivos do projeto</h2>
+      <p class="lead">Tudo o que é preciso para montar o robô.</p>
+      <div class="files">
+        <div class="file"><h3>Fluxos do n8n</h3><ul>
+          <li><a href="n8n/fluxo1_atendimento.json">Atendimento</a></li>
+          <li><a href="n8n/fluxo2_lembretes.json">Lembretes de visita</a></li>
+          <li><a href="n8n/fluxo3_aniversario.json">Aniversário</a></li>
+          <li><a href="n8n/fluxo4_relatorio.json">Relatório semanal</a></li></ul></div>
+        <div class="file"><h3>Bases (CSV para o Google Sheets)</h3><ul>
+          <li><a href="dados/carros.csv">Carros</a></li>
+          <li><a href="dados/clientes.csv">Clientes</a></li>
+          <li><a href="dados/visitas.csv">Visitas</a></li>
+          <li><a href="dados/conversao.csv">Conversão</a></li>
+          <li><a href="dados/perguntas_sem_resposta.csv">Perguntas sem resposta</a></li></ul></div>
+        <div class="file"><h3>Outros</h3><ul>
+          <li><a href="relatorio/email.html">Modelo do e-mail de relatório</a></li>
+          <li><a href="https://github.com/brendacarmosa-create/robo-concessionaria-n8n">Repositório no GitHub</a></li>
+          <li><a href="https://brendacarmosa-create.github.io">Portfólio da Brenda</a></li></ul></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><b>Projeto de Brenda Carmosa</b> · Economia + Dados · São Luís - MA · <a href="mailto:brendacarmosa@gmail.com" style="color:#F2A541">brendacarmosa@gmail.com</a></p>
+    <p>Dados de clientes, visitas e vendas são fictícios, criados para teste. As fotos dos veículos são imagens ilustrativas obtidas na internet (divulgação de montadoras e concessionárias) e pertencem aos seus donos; no uso real, o robô envia as fotos do estoque da própria loja.</p>
+  </div>
+</footer>
+
+<script>
+const CARROS = [
+  {"id":"C001","marca":"Chevrolet","modelo":"Onix","versao":"LT 1.0 Turbo","ano":2025,"condicao":"Novo","km":0,"cor":"Branco","cambio":"Automático","preco":109990,"status":"Disponível","categoria":"Hatch","destaques":"Econômico, MyLink com Android Auto e Apple CarPlay, 6 airbags","real":true},
+  {"id":"C002","marca":"Chevrolet","modelo":"Tracker","versao":"Premier 1.2 Turbo","ano":2025,"condicao":"Novo","km":0,"cor":"Cinza","cambio":"Automático","preco":179990,"status":"Disponível","categoria":"SUV","destaques":"Teto solar panorâmico, alerta de ponto cego","real":true},
+  {"id":"C003","marca":"Volkswagen","modelo":"Polo","versao":"Highline 1.0 TSI","ano":2024,"condicao":"Seminovo","km":18500,"cor":"Preto","cambio":"Automático","preco":104900,"status":"Vendido","categoria":"Hatch","destaques":"Único dono, revisões na concessionária","real":true},
+  {"id":"C004","marca":"Volkswagen","modelo":"T-Cross","versao":"Comfortline 1.0 TSI","ano":2025,"condicao":"Novo","km":0,"cor":"Prata","cambio":"Automático","preco":159990,"status":"Disponível","categoria":"SUV","destaques":"Painel digital, porta-malas de 373 L","real":true},
+  {"id":"C005","marca":"Toyota","modelo":"Corolla","versao":"XEi 2.0","ano":2024,"condicao":"Seminovo","km":22000,"cor":"Prata","cambio":"CVT","preco":149900,"status":"Disponível","categoria":"Sedã","destaques":"Garantia de fábrica até 2027, bancos em couro","real":true},
+  {"id":"C006","marca":"Toyota","modelo":"Hilux","versao":"SRV 2.8 Diesel 4x4","ano":2023,"condicao":"Seminovo","km":41000,"cor":"Branco","cambio":"Automático","preco":259900,"status":"Reservado","categoria":"Picape","destaques":"Picape 4x4, capota marítima, engate","real":true},
+  {"id":"C008","marca":"Hyundai","modelo":"Creta","versao":"Limited 1.0 Turbo","ano":2025,"condicao":"Novo","km":0,"cor":"Azul","cambio":"Automático","preco":164990,"status":"Disponível","categoria":"SUV","destaques":"Piloto automático adaptativo, câmera de ré","real":true},
+  {"id":"C009","marca":"Fiat","modelo":"Strada","versao":"Volcano 1.3","ano":2024,"condicao":"Seminovo","km":30100,"cor":"Branco","cambio":"Manual","preco":109900,"status":"Disponível","categoria":"Picape","destaques":"Cabine dupla, ótima para trabalho","real":true},
+  {"id":"C010","marca":"Jeep","modelo":"Compass","versao":"Longitude 1.3 T270","ano":2024,"condicao":"Seminovo","km":28700,"cor":"Cinza","cambio":"Automático","preco":169900,"status":"Disponível","categoria":"SUV","destaques":"Multimídia 10,1 pol., revisões em dia","real":true},
+  {"id":"C011","marca":"Honda","modelo":"HR-V","versao":"EXL 1.5 Turbo","ano":2025,"condicao":"Novo","km":0,"cor":"Preto","cambio":"CVT","preco":189990,"status":"Disponível","categoria":"SUV","destaques":"Honda Sensing, ar digital dual zone","real":true},
+  {"id":"C012","marca":"Renault","modelo":"Kwid","versao":"Zen 1.0","ano":2024,"condicao":"Seminovo","km":15800,"cor":"Branco","cambio":"Manual","preco":59900,"status":"Disponível","categoria":"Hatch","destaques":"Mais barato da loja, ótimo para app e cidade","real":true}
+];
+const brl = n => "R$ " + n.toLocaleString("pt-BR");
+const foto = c => `fotos/${c.id.toLowerCase()}.jpg`;
+const km = c => c.km ? c.km.toLocaleString("pt-BR") + " km" : "0 km";
+
+// Catálogo
+document.getElementById("catalogo").innerHTML = CARROS.map(c => `
+  <article class="car">
+    <div class="img"><img src="${foto(c)}" alt="${c.marca} ${c.modelo} ${c.cor.toLowerCase()}" loading="lazy">
+      <span class="ilu">${c.real ? "imagem ilustrativa" : "ilustração"}</span></div>
+    <div class="body">
+      <div class="id">${c.id} · ${c.categoria}</div>
+      <h3>${c.marca} ${c.modelo}</h3>
+      <div class="meta">${c.versao} · ${c.ano} · ${c.cor} · ${c.condicao} (${km(c)})</div>
+      <div class="preco">${brl(c.preco)}</div>
+      <span class="status st-${c.status}">${c.status}</span>
+    </div>
+  </article>`).join("");
+
+// Indicadores (mesmas fórmulas da aba Indicadores)
+const KPI = [["13","leads atendidos pelo robô"],["11","visitas agendadas"],["4","clientes compareceram"],["2","vendas fechadas"],["15,4%","taxa de conversão"],["R$ 177.800","faturamento vindo do robô"]];
+document.getElementById("kpis").innerHTML = KPI.map(k => `<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join("");
+
+// Simulação do chat
+const msgs = document.getElementById("msgs");
+const hora = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const esc = s => s.replace(/[&<>]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]));
+function bolha(texto, quem, img) {
+  const d = document.createElement("div");
+  d.className = "msg " + quem;
+  d.innerHTML = (img ? `<img src="${img}" alt="">` : "") + esc(texto) + `<span class="hora">${hora()}</span>`;
+  msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+}
+function digitando(ms) {
+  return new Promise(res => {
+    const t = document.createElement("div"); t.className = "typing"; t.textContent = "digitando...";
+    msgs.appendChild(t); msgs.scrollTop = msgs.scrollHeight;
+    setTimeout(() => { t.remove(); res(); }, ms);
+  });
+}
+async function bot(respostas) {
+  for (const r of respostas) { await digitando(700); bolha(r.texto, "bot", r.img); }
+}
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const disponiveis = () => CARROS.filter(c => c.status === "Disponível");
+const legenda = c => `${c.modelo} ${c.versao} ${c.ano} · ${c.cor}\n${brl(c.preco)} · ${c.condicao}${c.km ? " (" + km(c) + ")" : ""}`;
+let ultimoCarro = null, esperandoHorario = false;
+
+const CATS = { suv: "SUV", hatch: "Hatch", picape: "Picape", pickup: "Picape", caminhonete: "Picape", seda: "Sedã", sedan: "Sedã" };
+
+function responder(textoOriginal) {
+  const t = norm(textoOriginal);
+  const carro = CARROS.find(c => t.includes(norm(c.modelo)) || (c.modelo === "HR-V" && t.includes("hrv")));
+  const dia = t.match(/(hoje|amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|\d{1,2}\/\d{1,2})/);
+  const hr = t.match(/(\d{1,2})\s*(h|:|horas)\s*(\d{2})?/);
+
+  if (/desconto|financ|parcel|entrada|troca|avalia/.test(t)) {
+    return [{ texto: "Essa parte é com nossos vendedores! 😊 Já avisei a equipe e um vendedor vai te chamar por aqui para falar de condições, financiamento e avaliação do seu carro." }];
+  }
+  if ((esperandoHorario || /test ?drive|visita|agendar|conhecer a loja|ir na loja|passar ai/.test(t)) && dia && hr) {
+    esperandoHorario = false;
+    const h = hr[1].padStart(2, "0") + ":" + (hr[3] || "00");
+    const carroTxt = ultimoCarro ? ` com o ${ultimoCarro.modelo}` : "";
+    return [{ texto: `Agendado! ✅ Te esperamos ${dia[1].replace("amanha", "amanhã").replace("sabado", "sábado").replace("terca", "terça")} às ${h}${carroTxt}.\nVou te mandar um lembrete 2 dias antes e outro no dia. Até lá! 🚗` },
+            { texto: "(Na demo isso é só uma simulação. No projeto real, a visita é gravada na aba Visitas da planilha.)" }];
+  }
+  if (/test ?drive|visita|agendar|conhecer a loja|ir na loja/.test(t)) {
+    esperandoHorario = true;
+    return [{ texto: `Ótimo! 🙌 Qual dia e horário ficam bons pra você${ultimoCarro ? " fazer o test drive do " + ultimoCarro.modelo : ""}? Funcionamos de segunda a sábado, das 8h às 18h.` }];
+  }
+  if (carro) {
+    ultimoCarro = carro;
+    if (carro.status === "Vendido") {
+      const parecido = disponiveis().filter(c => c.categoria === carro.categoria).sort((a, b) => Math.abs(a.preco - carro.preco) - Math.abs(b.preco - carro.preco))[0];
+      ultimoCarro = parecido;
+      return [{ texto: `Poxa, o ${carro.modelo} acabou de ser vendido! 😅 Mas tenho uma opção parecida:` },
+              { texto: legenda(parecido), img: foto(parecido) },
+              { texto: "Quer agendar um test drive?" }];
+    }
+    if (carro.status === "Reservado") {
+      return [{ texto: legenda(carro), img: foto(carro) },
+              { texto: `Essa ${carro.modelo} está reservada no momento. Posso te avisar se ela for liberada, ou te mostrar outra opção. O que prefere?` }];
+    }
+    return [{ texto: legenda(carro), img: foto(carro) },
+            { texto: `Temos sim! ${carro.destaques}. Quer agendar um test drive para conhecer de perto? 😉` }];
+  }
+  const cat = Object.keys(CATS).find(k => t.includes(k));
+  if (cat) {
+    const lista = disponiveis().filter(c => c.categoria === CATS[cat]).sort((a, b) => a.preco - b.preco).slice(0, 3);
+    ultimoCarro = lista[0];
+    return [{ texto: `Separei ${lista.length === 1 ? "esta opção" : "estas opções"} de ${CATS[cat]} disponíveis:` },
+            ...lista.map(c => ({ texto: legenda(c), img: foto(c) })),
+            { texto: "Gostou de algum? Posso agendar um test drive. 🚗" }];
+  }
+  if (/barat|economic|em conta|menor preco|ate \d/.test(t)) {
+    const c = disponiveis().sort((a, b) => a.preco - b.preco)[0]; ultimoCarro = c;
+    return [{ texto: legenda(c), img: foto(c) }, { texto: `O mais em conta da loja hoje é o ${c.modelo}: ${c.destaques.toLowerCase()}. Quer conhecer?` }];
+  }
+  if (/^(oi|ola|bom dia|boa tarde|boa noite|e ai)|tudo bem/.test(t)) {
+    return [{ texto: "Olá! 👋 Sou o atendente virtual da concessionária. Posso te mostrar carros, preços e agendar um test drive. O que você procura? Um SUV, um hatch, uma picape?" }];
+  }
+  if (/obrigad|valeu/.test(t)) return [{ texto: "Imagina! Qualquer coisa é só chamar por aqui. 😊" }];
+  if (/garantia|entrega|entregam|feriado|blindag|seguro|revis|document|ipva|emplac/.test(t)) return [{ texto: "Boa pergunta! Essa eu não tenho aqui, então vou verificar com a equipe e te respondo em seguida. 😊" }, { texto: "(Na demo isso é simulado. No projeto real, a pergunta é registrada na aba Perguntas sem resposta da planilha.)" }];
+  return [{ texto: "Não encontrei esse carro no nosso estoque. 🤔 Temos SUVs, hatches, picapes e um sedã. Quer que eu te mostre alguma categoria?" }];
+}
+
+async function enviar(texto) {
+  if (!texto.trim()) return;
+  bolha(texto, "me");
+  await bot(responder(texto));
+}
+document.getElementById("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const i = document.getElementById("entrada"); const v = i.value; i.value = ""; enviar(v);
+});
+const SUG = ["Oi, tudo bem?", "Quero um SUV", "Tem Corolla?", "Quanto tá o Polo?", "Qual o mais barato?", "Quero fazer test drive", "Sábado às 10h", "Tem desconto à vista?", "Vocês entregam em Imperatriz?"];
+document.getElementById("chips").innerHTML = SUG.map(s => `<button class="chip" type="button">${s}</button>`).join("");
+document.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => enviar(b.textContent)));
+bot([{ texto: "Olá! 👋 Bem-vindo à concessionária. Sou o atendente virtual e respondo 24h. Procura algum carro em especial?" }]);
+</script>
+</body>
+</html>
