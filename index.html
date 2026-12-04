@@ -132,7 +132,7 @@
           <div class="screen">
             <div class="wa-top">
               <div class="avatar" aria-hidden="true">🚗</div>
-              <div><b>Concessionária</b><small>robô de atendimento · online</small></div>
+              <div><b>Concessionária</b><small id="modo">robô de atendimento · online</small></div>
             </div>
             <div class="msgs" id="msgs" aria-live="polite"></div>
             <div class="chips" id="chips"></div>
@@ -148,7 +148,7 @@
           <div class="step"><div class="num">3</div><div><h3>Envia foto e convida para a loja</h3><p>Quando identifica o carro, o robô manda a foto com modelo e preço e convida para um test drive. A visita marcada vai para a aba Visitas.</p></div></div>
           <div class="step"><div class="num">4</div><div><h3>Desconto e financiamento vão ao vendedor</h3><p>Negociação continua sendo com gente: o robô passa o cliente para o vendedor.</p></div></div>
           <div class="step"><div class="num">5</div><div><h3>O que ele não sabe, ele anota</h3><p>Se o cliente pergunta algo que não está na planilha (garantia, entrega, feriado), o robô não inventa: avisa que vai verificar e registra a pergunta na aba Perguntas sem resposta, para a loja ensinar a resposta depois.</p></div></div>
-          <p class="note">Nesta página a conversa é simulada no navegador, com regras simples e os mesmos dados da planilha. No projeto real, quem responde é o fluxo do n8n com o Gemini (arquivo <a href="n8n/fluxo1_atendimento.json">fluxo1_atendimento.json</a>).</p>
+          <p class="note">Com o n8n ligado no computador da apresentação, quem responde é a IA de verdade: o fluxo do n8n com o Gemini, conhecendo todo o estoque (o topo do chat mostra "IA conectada"). Sem o n8n, a página usa uma simulação com regras simples e os mesmos dados (aparece "modo simulação").</p>
         </div>
       </div>
     </div>
@@ -341,9 +341,40 @@ function responder(textoOriginal) {
   return [{ texto: "Não encontrei esse carro no nosso estoque. 🤔 Temos SUVs, hatches, picapes e um sedã. Quer que eu te mostre alguma categoria?" }];
 }
 
+// Conexão com o robô de verdade (n8n + Gemini). Se o n8n não estiver ligado, usa a simulação.
+const WEBHOOK = "http://localhost:5678/webhook/robo-concessionaria";
+const SESSAO = "site-" + Math.random().toString(36).slice(2, 10);
+let modoIA = null;
+function selo(ia) {
+  modoIA = ia;
+  document.getElementById("modo").textContent = ia ? "IA conectada · n8n + Gemini" : "modo simulação";
+  document.getElementById("modo").style.color = ia ? "#B9F6CA" : "#B9E3D9";
+}
+async function perguntarIA(texto) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 25000);
+  try {
+    const r = await fetch(WEBHOOK, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mensagem: texto, sessionId: SESSAO }), signal: ctrl.signal });
+    if (!r.ok) throw new Error("http " + r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
 async function enviar(texto) {
   if (!texto.trim()) return;
   bolha(texto, "me");
+  if (modoIA !== false) {
+    const tp = document.createElement("div"); tp.className = "typing"; tp.textContent = "digitando...";
+    msgs.appendChild(tp); msgs.scrollTop = msgs.scrollHeight;
+    try {
+      const r = await perguntarIA(texto);
+      tp.remove(); selo(true);
+      const c = CARROS.find(x => x.id === r.carro_id);
+      if (c && c.status !== "Vendido") bolha(legenda(c), "bot", foto(c));
+      bolha(r.resposta || "Desculpe, não entendi. Pode repetir?", "bot");
+      return;
+    } catch (e) { tp.remove(); selo(false); }
+  }
   await bot(responder(texto));
 }
 document.getElementById("form").addEventListener("submit", e => {
