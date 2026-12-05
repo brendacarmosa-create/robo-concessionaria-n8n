@@ -133,6 +133,7 @@
   .marca small{color:#7a8594;margin-left:4px}
   .marca.on{background:#075E54;border-color:#075E54;color:#fff}
   .marca.on small{color:#cfe9e4}
+  .ficha{list-style:none;margin:8px 0 10px;padding:0;font-size:12.5px;color:#4a5563;display:grid;gap:3px}
 </style>
 </head>
 <body>
@@ -191,7 +192,7 @@
   <section id="catalogo-sec">
     <div class="wrap">
       <h2>Catálogo que o robô consulta</h2>
-      <p class="lead">A aba Carros da planilha: 11 veículos com versão, preço, status e link da foto. O robô só oferece os que estão disponíveis.</p>
+      <p class="lead">A aba Carros da planilha: 11 veículos com versão, motor, potência, câmbio, multimídia, preço, status e link da foto. Potência aproximada (com etanol). O robô só oferece os que estão disponíveis.</p>
       <div class="marcas" id="marcas" aria-label="Filtrar por marca"></div>
       <div class="grid" id="catalogo"></div>
     </div>
@@ -294,17 +295,17 @@
 
 <script>
 const CARROS = [
-  {"id":"C001","marca":"Chevrolet","modelo":"Onix","versao":"LT 1.0 Turbo","ano":2025,"condicao":"Novo","km":0,"cor":"Branco","cambio":"Automático","preco":109990,"status":"Disponível","categoria":"Hatch","destaques":"Econômico, MyLink com Android Auto e Apple CarPlay, 6 airbags","real":true},
-  {"id":"C002","marca":"Chevrolet","modelo":"Tracker","versao":"Premier 1.2 Turbo","ano":2025,"condicao":"Novo","km":0,"cor":"Cinza","cambio":"Automático","preco":179990,"status":"Disponível","categoria":"SUV","destaques":"Teto solar panorâmico, alerta de ponto cego","real":true},
-  {"id":"C003","marca":"Volkswagen","modelo":"Polo","versao":"Highline 1.0 TSI","ano":2024,"condicao":"Seminovo","km":18500,"cor":"Preto","cambio":"Automático","preco":104900,"status":"Vendido","categoria":"Hatch","destaques":"Único dono, revisões na concessionária","real":true},
-  {"id":"C004","marca":"Volkswagen","modelo":"T-Cross","versao":"Comfortline 1.0 TSI","ano":2025,"condicao":"Novo","km":0,"cor":"Prata","cambio":"Automático","preco":159990,"status":"Disponível","categoria":"SUV","destaques":"Painel digital, porta-malas de 373 L","real":true},
-  {"id":"C005","marca":"Toyota","modelo":"Corolla","versao":"XEi 2.0","ano":2024,"condicao":"Seminovo","km":22000,"cor":"Prata","cambio":"CVT","preco":149900,"status":"Disponível","categoria":"Sedã","destaques":"Garantia de fábrica até 2027, bancos em couro","real":true},
-  {"id":"C006","marca":"Toyota","modelo":"Hilux","versao":"SRV 2.8 Diesel 4x4","ano":2023,"condicao":"Seminovo","km":41000,"cor":"Branco","cambio":"Automático","preco":259900,"status":"Reservado","categoria":"Picape","destaques":"Picape 4x4, capota marítima, engate","real":true},
-  {"id":"C008","marca":"Hyundai","modelo":"Creta","versao":"Limited 1.0 Turbo","ano":2025,"condicao":"Novo","km":0,"cor":"Azul","cambio":"Automático","preco":164990,"status":"Disponível","categoria":"SUV","destaques":"Piloto automático adaptativo, câmera de ré","real":true},
-  {"id":"C009","marca":"Fiat","modelo":"Strada","versao":"Volcano 1.3","ano":2024,"condicao":"Seminovo","km":30100,"cor":"Branco","cambio":"Manual","preco":109900,"status":"Disponível","categoria":"Picape","destaques":"Cabine dupla, ótima para trabalho","real":true},
-  {"id":"C010","marca":"Jeep","modelo":"Compass","versao":"Longitude 1.3 T270","ano":2024,"condicao":"Seminovo","km":28700,"cor":"Cinza","cambio":"Automático","preco":169900,"status":"Disponível","categoria":"SUV","destaques":"Multimídia 10,1 pol., revisões em dia","real":true},
-  {"id":"C011","marca":"Honda","modelo":"HR-V","versao":"EXL 1.5 Turbo","ano":2025,"condicao":"Novo","km":0,"cor":"Preto","cambio":"CVT","preco":189990,"status":"Disponível","categoria":"SUV","destaques":"Honda Sensing, ar digital dual zone","real":true},
-  {"id":"C012","marca":"Renault","modelo":"Kwid","versao":"Zen 1.0","ano":2024,"condicao":"Seminovo","km":15800,"cor":"Branco","cambio":"Manual","preco":59900,"status":"Disponível","categoria":"Hatch","destaques":"Mais barato da loja, ótimo para app e cidade","real":true}
+  {"id":"C001","motor":"1.0 Turbo","potencia":"116 cv","cambioDet":"Automático 6 marchas","multimidia":"MyLink com Android Auto/CarPlay","marca":"Chevrolet","modelo":"Onix","versao":"LT 1.0 Turbo","ano":2025,"condicao":"Novo","km":0,"cor":"Branco","cambio":"Automático","preco":109990,"status":"Disponível","categoria":"Hatch","destaques":"Econômico, MyLink com Android Auto e Apple CarPlay, 6 airbags","real":true},
+  {"id":"C002","motor":"1.2 Turbo","potencia":"141 cv","cambioDet":"Automático 6 marchas","multimidia":"Multimídia + painel digital","marca":"Chevrolet","modelo":"Tracker","versao":"Premier 1.2 Turbo","ano":2025,"condicao":"Novo","km":0,"cor":"Cinza","cambio":"Automático","preco":179990,"status":"Disponível","categoria":"SUV","destaques":"Teto solar panorâmico, alerta de ponto cego","real":true},
+  {"id":"C003","motor":"1.0 TSI","potencia":"até 128 cv","cambioDet":"Automático 6 marchas","multimidia":"VW Play","marca":"Volkswagen","modelo":"Polo","versao":"Highline 1.0 TSI","ano":2024,"condicao":"Seminovo","km":18500,"cor":"Preto","cambio":"Automático","preco":104900,"status":"Vendido","categoria":"Hatch","destaques":"Único dono, revisões na concessionária","real":true},
+  {"id":"C004","motor":"1.0 TSI","potencia":"até 128 cv","cambioDet":"Automático 6 marchas","multimidia":"VW Play + painel digital","marca":"Volkswagen","modelo":"T-Cross","versao":"Comfortline 1.0 TSI","ano":2025,"condicao":"Novo","km":0,"cor":"Prata","cambio":"Automático","preco":159990,"status":"Disponível","categoria":"SUV","destaques":"Painel digital, porta-malas de 373 L","real":true},
+  {"id":"C005","motor":"2.0 Flex","potencia":"177 cv","cambioDet":"Automático CVT","multimidia":"Multimídia com Android Auto/CarPlay","marca":"Toyota","modelo":"Corolla","versao":"XEi 2.0","ano":2024,"condicao":"Seminovo","km":22000,"cor":"Prata","cambio":"CVT","preco":149900,"status":"Disponível","categoria":"Sedã","destaques":"Garantia de fábrica até 2027, bancos em couro","real":true},
+  {"id":"C006","motor":"2.8 Turbo Diesel","potencia":"204 cv","cambioDet":"Automático 6 marchas","multimidia":"Multimídia · 4x4 com reduzida","marca":"Toyota","modelo":"Hilux","versao":"SRV 2.8 Diesel 4x4","ano":2023,"condicao":"Seminovo","km":41000,"cor":"Branco","cambio":"Automático","preco":259900,"status":"Reservado","categoria":"Picape","destaques":"Picape 4x4, capota marítima, engate","real":true},
+  {"id":"C008","motor":"1.0 Turbo","potencia":"120 cv","cambioDet":"Automático 6 marchas","multimidia":"Multimídia 10,25\" + painel digital","marca":"Hyundai","modelo":"Creta","versao":"Limited 1.0 Turbo","ano":2025,"condicao":"Novo","km":0,"cor":"Azul","cambio":"Automático","preco":164990,"status":"Disponível","categoria":"SUV","destaques":"Piloto automático adaptativo, câmera de ré","real":true},
+  {"id":"C009","motor":"1.3 Firefly","potencia":"107 cv","cambioDet":"Manual 5 marchas","multimidia":"Multimídia com Android Auto/CarPlay","marca":"Fiat","modelo":"Strada","versao":"Volcano 1.3","ano":2024,"condicao":"Seminovo","km":30100,"cor":"Branco","cambio":"Manual","preco":109900,"status":"Disponível","categoria":"Picape","destaques":"Cabine dupla, ótima para trabalho","real":true},
+  {"id":"C010","motor":"1.3 Turbo T270","potencia":"185 cv","cambioDet":"Automático 6 marchas","multimidia":"Multimídia 10,1\" + painel digital","marca":"Jeep","modelo":"Compass","versao":"Longitude 1.3 T270","ano":2024,"condicao":"Seminovo","km":28700,"cor":"Cinza","cambio":"Automático","preco":169900,"status":"Disponível","categoria":"SUV","destaques":"Multimídia 10,1 pol., revisões em dia","real":true},
+  {"id":"C011","motor":"1.5 Turbo","potencia":"177 cv","cambioDet":"Automático CVT","multimidia":"Multimídia + painel digital","marca":"Honda","modelo":"HR-V","versao":"EXL 1.5 Turbo","ano":2025,"condicao":"Novo","km":0,"cor":"Preto","cambio":"CVT","preco":189990,"status":"Disponível","categoria":"SUV","destaques":"Honda Sensing, ar digital dual zone","real":true},
+  {"id":"C012","motor":"1.0 SCe","potencia":"71 cv","cambioDet":"Manual 5 marchas","multimidia":"Som com Bluetooth e USB","marca":"Renault","modelo":"Kwid","versao":"Zen 1.0","ano":2024,"condicao":"Seminovo","km":15800,"cor":"Branco","cambio":"Manual","preco":59900,"status":"Disponível","categoria":"Hatch","destaques":"Mais barato da loja, ótimo para app e cidade","real":true}
 ];
 const brl = n => "R$ " + n.toLocaleString("pt-BR");
 const foto = c => `fotos/${c.id.toLowerCase()}.jpg`;
@@ -331,6 +332,7 @@ document.getElementById("catalogo").innerHTML = CARROS.filter(c => marcaAtiva ==
       <div class="id">${c.id} · ${c.categoria}</div>
       <h3>${c.marca} ${c.modelo}</h3>
       <div class="meta">${c.versao} · ${c.ano} · ${c.cor} · ${c.condicao} (${km(c)})</div>
+      <ul class="ficha"><li>⚙️ Motor ${c.motor} · ${c.potencia}</li><li>🕹️ ${c.cambioDet}</li><li>📱 ${c.multimidia}</li><li>🛑 Freios ABS · estepe</li></ul>
       <div class="preco">${brl(c.preco)}</div>
       <span class="status st-${c.status}">${c.status}</span>
     </div>
