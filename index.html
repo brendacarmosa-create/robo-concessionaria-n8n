@@ -482,6 +482,7 @@ async function enviar(texto) {
         a.textContent = "📲 Enviado ao WhatsApp do vendedor (demonstração):\n" + r.alerta_vendedor;
         msgs.appendChild(a); msgs.scrollTop = msgs.scrollHeight;
       }
+      if (r.depois) { await digitando(900); bolha(r.depois, "bot"); }
       return;
     } catch (e) { tp.remove(); selo(false); }
   }
