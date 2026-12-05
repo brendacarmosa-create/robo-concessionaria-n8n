@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Robô de Atendimento WhatsApp · Concessionária (demo)</title>
+<title>Fernanda · Ilha Motors | Robô de Atendimento WhatsApp (demo)</title>
 <meta name="description" content="Demonstração de um robô de atendimento no WhatsApp para concessionária, feito com n8n, Gemini e Google Sheets. Projeto de Brenda Carmosa.">
 <style>
   :root {
@@ -136,6 +136,7 @@
   <div class="wrap">
     <span class="tag">Projeto de automação · demonstração</span>
     <h1>Robô de Atendimento no WhatsApp para Concessionária</h1>
+    <p class="lead">Conheça a <b>Fernanda</b>, atendente virtual da <b>Ilha Motors</b> (concessionária fictícia de São Luís - MA).</p>
     <p>O cliente manda mensagem, o robô responde 24h com os carros e preços reais da loja, envia fotos, agenda o test drive, lembra da visita e, no fim da semana, mostra ao gerente quanto disso virou venda.</p>
     <div class="pills">
       <span class="pill"><b>n8n</b> · automação</span>
@@ -154,13 +155,13 @@
   <section id="chat">
     <div class="wrap">
       <h2>Converse com o robô</h2>
-      <p class="lead">Interaja com a assistente: toque em uma sugestão ou escreva, por exemplo, "quero um SUV", "tem Corolla?", "quero fazer test drive sábado às 10h" ou "vocês entregam em Imperatriz?".</p>
+      <p class="lead">Converse com a Fernanda: toque em uma sugestão ou escreva, por exemplo, "quero um SUV", "tem Corolla?", "quero fazer test drive sábado às 10h" ou "vocês entregam em Imperatriz?".</p>
       <div class="demo">
         <div class="phone" aria-label="Simulação de conversa no WhatsApp">
           <div class="screen">
             <div class="wa-top">
               <div class="avatar" aria-hidden="true">🚗</div>
-              <div><b>Concessionária</b><small id="modo">robô de atendimento · online</small></div>
+              <div><b>Fernanda · Ilha Motors</b><small id="modo">robô de atendimento · online</small></div>
             </div>
             <div class="msgs" id="msgs" aria-live="polite"></div>
             <div class="chips" id="chips"></div>
@@ -174,7 +175,7 @@
           <div class="step"><div class="num">1</div><div><h3>O cliente chama no WhatsApp</h3><p>A mensagem chega ao n8n, e o cliente novo é cadastrado pelo telefone.</p></div></div>
           <div class="step"><div class="num">2</div><div><h3>O Gemini atende</h3><p>Entende a pergunta e responde com os carros e preços reais da planilha.</p></div></div>
           <div class="step"><div class="num">3</div><div><h3>Envia a foto e convida para a loja</h3><p>Manda a foto do carro com modelo e preço e agenda o test drive.</p></div></div>
-          <div class="step"><div class="num">4</div><div><h3>Simulação de financiamento</h3><p>Pede nome, entrada, prazo e troca, calcula uma parcela estimada e avisa o vendedor na hora. Desconto e aprovação de crédito ficam com o vendedor.</p></div></div>
+          <div class="step"><div class="num">4</div><div><h3>Simulação de pré-análise de crédito</h3><p>Pede entrada, troca e prazo; com a autorização do cliente (LGPD), coleta os dados para a pré-análise, calcula uma parcela estimada e envia tudo ao vendedor, que verifica com o banco. Depois convida para visita ou test drive.</p></div></div>
           <div class="step"><div class="num">5</div><div><h3>O que não sabe, vira relatório</h3><p>Não inventa: avisa o cliente e registra a pergunta na aba Perguntas sem resposta do Google Sheets, para a loja ensinar ao robô.</p></div></div>
           <p class="note">Com o n8n ligado no computador da apresentação, quem responde é a IA de verdade: o fluxo do n8n com o Gemini, conhecendo todo o estoque (o topo do chat mostra "IA conectada"). Sem o n8n, a página usa uma simulação com regras simples e os mesmos dados (aparece "modo simulação").</p>
         </div>
@@ -397,7 +398,7 @@ function responder(textoOriginal) {
     return [{ texto: legenda(c), img: foto(c) }, { texto: `O mais em conta da loja hoje é o ${c.modelo}: ${c.destaques.toLowerCase()}. Quer conhecer?` }];
   }
   if (/^(oi|ola|bom dia|boa tarde|boa noite|e ai)|tudo bem/.test(t)) {
-    return [{ texto: "Olá! 👋 Sou o atendente virtual da concessionária. Posso te mostrar carros, preços e agendar um test drive. O que você procura? Um SUV, um hatch, uma picape?" }];
+    return [{ texto: "Oi! Que bom ter você por aqui 😊 Eu sou a Fernanda, da Ilha Motors. Posso te mostrar carros, fazer uma simulação de pré-análise de crédito e agendar um test drive. O que você procura? Um SUV, um hatch, uma picape?" }];
   }
   if (/obrigad|valeu/.test(t)) return [{ texto: "Imagina! Qualquer coisa é só chamar por aqui. 😊" }];
   if (/garantia|entrega|entregam|feriado|blindag|seguro|revis|document|ipva|emplac/.test(t)) return [{ texto: "Boa pergunta! Essa eu não tenho aqui, então vou verificar com a equipe e te respondo em seguida. 😊" }, { texto: "(Na demo isso é simulado. No projeto real, a pergunta é registrada na aba Perguntas sem resposta da planilha.)" }];
@@ -450,10 +451,10 @@ document.getElementById("form").addEventListener("submit", e => {
   e.preventDefault();
   const i = document.getElementById("entrada"); const v = i.value; i.value = ""; enviar(v);
 });
-const SUG = ["Oi, tudo bem?", "Quero um SUV", "Tem Corolla?", "Quanto tá o Polo?", "Qual o mais barato?", "Quero fazer test drive", "Sábado às 10h", "Quero uma simulação de financiamento", "Tem desconto à vista?", "Vocês entregam em Imperatriz?"];
+const SUG = ["Oi, tudo bem?", "Quero um SUV", "Tem Corolla?", "Quanto tá o Polo?", "Qual o mais barato?", "Quero fazer test drive", "Sábado às 10h", "Quero uma simulação de pré-análise de crédito", "Tem desconto à vista?", "Vocês entregam em Imperatriz?"];
 document.getElementById("chips").innerHTML = SUG.map(s => `<button class="chip" type="button">${s}</button>`).join("");
 document.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => enviar(b.textContent)));
-bot([{ texto: "Olá! 👋 Bem-vindo à concessionária. Sou o atendente virtual e respondo 24h. Procura algum carro em especial?" }]);
+bot([{ texto: "Oi! Que bom ter você por aqui 😊 Eu sou a Fernanda, da Ilha Motors. Seja muito bem-vindo(a)! Quer conhecer alguns modelos ou já tem um carro em mente?" }]);
 </script>
 </body>
 </html>
