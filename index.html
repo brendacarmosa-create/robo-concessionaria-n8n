@@ -41,6 +41,7 @@
   .msg.me { background: var(--wa-me); align-self: flex-end; border-top-right-radius: 2px; }
   .msg img { width: 100%; border-radius: 8px; display: block; margin-bottom: 6px; background: #fff; }
   .msg .hora { display: block; text-align: right; font-size: 10px; color: #8A939D; margin-top: 2px; }
+  .alerta { align-self: center; max-width: 92%; background: #FFF6E5; color: #6B4E16; border: 1px dashed #F2A541; border-radius: 10px; padding: 8px 10px; font-size: 12px; white-space: pre-line; }
   .typing { align-self: flex-start; background: #fff; border-radius: 10px; padding: 8px 12px; font-size: 13px; color: var(--muted); }
   .chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px; background: #F0F0F0; }
   .chip { flex: none; border: 1px solid #C9D0D8; background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
@@ -173,7 +174,7 @@
           <div class="step"><div class="num">1</div><div><h3>O cliente chama no WhatsApp</h3><p>A mensagem chega ao n8n, e o cliente novo é cadastrado pelo telefone.</p></div></div>
           <div class="step"><div class="num">2</div><div><h3>O Gemini atende</h3><p>Entende a pergunta e responde com os carros e preços reais da planilha.</p></div></div>
           <div class="step"><div class="num">3</div><div><h3>Envia a foto e convida para a loja</h3><p>Manda a foto do carro com modelo e preço e agenda o test drive.</p></div></div>
-          <div class="step"><div class="num">4</div><div><h3>Desconto e financiamento vão ao vendedor</h3><p>Negociação continua sendo com gente.</p></div></div>
+          <div class="step"><div class="num">4</div><div><h3>Simulação de financiamento</h3><p>Pede nome, entrada, prazo e troca, calcula uma parcela estimada e avisa o vendedor na hora. Desconto e aprovação de crédito ficam com o vendedor.</p></div></div>
           <div class="step"><div class="num">5</div><div><h3>O que não sabe, vira relatório</h3><p>Não inventa: avisa o cliente e registra a pergunta na aba Perguntas sem resposta do Google Sheets, para a loja ensinar ao robô.</p></div></div>
           <p class="note">Com o n8n ligado no computador da apresentação, quem responde é a IA de verdade: o fluxo do n8n com o Gemini, conhecendo todo o estoque (o topo do chat mostra "IA conectada"). Sem o n8n, a página usa uma simulação com regras simples e os mesmos dados (aparece "modo simulação").</p>
         </div>
@@ -434,6 +435,12 @@ async function enviar(texto) {
       const c = CARROS.find(x => x.id === r.carro_id);
       if (c && c.status !== "Vendido") bolha(legenda(c), "bot", foto(c));
       bolha(r.resposta || "Desculpe, não entendi. Pode repetir?", "bot");
+      if (r.alerta_vendedor) {
+        const a = document.createElement("div");
+        a.className = "alerta";
+        a.textContent = "📲 Enviado ao WhatsApp do vendedor (demonstração):\n" + r.alerta_vendedor;
+        msgs.appendChild(a); msgs.scrollTop = msgs.scrollHeight;
+      }
       return;
     } catch (e) { tp.remove(); selo(false); }
   }
@@ -443,7 +450,7 @@ document.getElementById("form").addEventListener("submit", e => {
   e.preventDefault();
   const i = document.getElementById("entrada"); const v = i.value; i.value = ""; enviar(v);
 });
-const SUG = ["Oi, tudo bem?", "Quero um SUV", "Tem Corolla?", "Quanto tá o Polo?", "Qual o mais barato?", "Quero fazer test drive", "Sábado às 10h", "Tem desconto à vista?", "Vocês entregam em Imperatriz?"];
+const SUG = ["Oi, tudo bem?", "Quero um SUV", "Tem Corolla?", "Quanto tá o Polo?", "Qual o mais barato?", "Quero fazer test drive", "Sábado às 10h", "Quero uma simulação de financiamento", "Tem desconto à vista?", "Vocês entregam em Imperatriz?"];
 document.getElementById("chips").innerHTML = SUG.map(s => `<button class="chip" type="button">${s}</button>`).join("");
 document.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => enviar(b.textContent)));
 bot([{ texto: "Olá! 👋 Bem-vindo à concessionária. Sou o atendente virtual e respondo 24h. Procura algum carro em especial?" }]);

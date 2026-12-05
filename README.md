@@ -14,7 +14,7 @@ Assistente de IA que atende os clientes de uma concessionária pelo WhatsApp 24 
 | **Gemini 3.1 Flash-Lite** | A inteligência da assistente: entende a pergunta do cliente e escreve a resposta com base no estoque |
 | **WhatsApp Cloud API (Meta)** | Canal de conversa com o cliente: recebe as mensagens e envia respostas, fotos, lembretes e parabéns |
 | **VPS (Hostinger)** | Servidor onde o n8n fica ligado 24h, com endereço público para o WhatsApp alcançar |
-| **Google Sheets** | Bases que a loja edita: carros, clientes, visitas, vendas (conversão) e perguntas sem resposta |
+| **Google Sheets** | Bases que a loja edita: carros, clientes, visitas, vendas (conversão), simulações e perguntas sem resposta |
 | **PostgreSQL** | Memória das conversas (o robô lembra o cliente mesmo dias depois) e contador do limite diário de uso da IA |
 | **Hospedagem de imagens** | Fotos dos carros com link público, enviadas pelo WhatsApp junto com modelo e preço |
 | **Gmail** | Envio do relatório semanal para o gerente |
@@ -26,7 +26,9 @@ Assistente de IA que atende os clientes de uma concessionária pelo WhatsApp 24 
 2. **Lembretes de visita:** confirma a visita 2 dias antes e lembra o cliente no dia, perto do horário.
 3. **Aniversário:** envia parabéns só para quem autorizou receber mensagens (LGPD).
 4. **Relatório semanal:** toda segunda, envia ao gerente leads, visitas, vendas, taxa de conversão e faturamento vindos do robô.
-5. **Chat do site:** liga a página de demonstração à IA de verdade (webhook do n8n + Gemini).
+5. **Chat do site:** liga a página de demonstração à IA de verdade (webhook do n8n + Gemini), incluindo a simulação de financiamento.
+
+**Simulação de financiamento:** a assistente oferece a simulação, pede nome, entrada, prazo, carro na troca e autorização, e o n8n calcula a parcela estimada pela Tabela Price com a taxa de referência da loja. O pedido vai para a aba Simulações e o vendedor é avisado no WhatsApp. A taxa real e a aprovação vêm do banco.
 
 ## Relatórios
 
