@@ -11,7 +11,7 @@
     --bg: #F4F6F8; --card: #FFFFFF; --red: #D7263D; --green: #1FAF5A; --amber: #F2A541; --slate: #3A4652;
     --wa-bg: #ECE5DD; --wa-me: #DCF8C6;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; min-width: 0; }
   body { margin: 0; font-family: "Segoe UI", Arial, Helvetica, sans-serif; color: var(--ink2); background: var(--bg); line-height: 1.5; }
   a { color: var(--red); }
   .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
@@ -29,7 +29,7 @@
   .lead { color: var(--muted); margin: 0 0 26px; max-width: 720px; }
 
   /* Demo do chat */
-  .demo { display: grid; grid-template-columns: 380px 1fr; gap: 36px; align-items: start; }
+  .demo { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 36px; align-items: start; }
   .phone { background: #111; border-radius: 36px; padding: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
   .screen { background: var(--wa-bg); border-radius: 26px; overflow: hidden; display: flex; flex-direction: column; height: 640px; }
   .wa-top { background: #075E54; color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
@@ -102,8 +102,31 @@
     .demo, .report { grid-template-columns: 1fr; }
     .flows { grid-template-columns: 1fr 1fr; }
     .files { grid-template-columns: 1fr; }
-    .phone { max-width: 400px; margin: 0 auto; }
+    .phone { max-width: 380px; width: 100%; margin: 0 auto; }
   }
+
+  nav.menu { position: sticky; top: 0; z-index: 10; background: rgba(27,31,36,.96); }
+  nav.menu .wrap { display: flex; gap: 6px; overflow-x: auto; padding-top: 10px; padding-bottom: 10px; }
+  nav.menu a { flex: none; color: #E9EDF1; text-decoration: none; font-size: 14px; padding: 6px 12px; border-radius: 999px; background: #2B3138; }
+  nav.menu a:hover { background: var(--red); }
+  html { scroll-padding-top: 64px; scroll-behavior: smooth; }
+  .tech { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .tc { background: var(--card); border-radius: 14px; padding: 16px 18px; display: flex; gap: 12px; }
+  .tc .ic { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; }
+  .tc h3 { margin: 0 0 3px; font-size: 16px; color: var(--ink); }
+  .tc p { margin: 0; font-size: 14px; color: var(--muted); }
+  .reports { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .rcard { background: var(--card); border-radius: 14px; padding: 18px 20px; }
+  .rcard h3 { margin: 0 0 6px; font-size: 18px; color: var(--ink); }
+  .rcard p { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+  table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.mini th { text-align: left; background: var(--ink2); color: #fff; padding: 7px 8px; font-weight: 600; }
+  table.mini td { padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .pend { color: #A11A2C; font-weight: 600; } .ok { color: #137A3E; font-weight: 600; }
+  .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+  .rule { background: #FFF6E5; border-radius: 12px; padding: 14px 16px; font-size: 14px; color: #6B4E16; }
+  .rule b { display: block; color: #4A3510; margin-bottom: 2px; }
+  @media (max-width: 900px) { .tech, .reports, .rules { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -118,15 +141,19 @@
       <span class="pill"><b>Gemini</b> · inteligência artificial</span>
       <span class="pill"><b>WhatsApp Cloud API</b> · Meta</span>
       <span class="pill"><b>Google Sheets</b> · bases de dados</span>
+      <span class="pill"><b>PostgreSQL</b> · memória das conversas</span>
     </div>
   </div>
 </header>
+<nav class="menu" aria-label="Seções"><div class="wrap">
+  <a href="#chat">Conversa</a><a href="#catalogo-sec">Catálogo</a><a href="#tecnologias">Tecnologias</a><a href="#fluxos">Fluxos</a><a href="#relatorios">Relatórios</a><a href="#arquivos">Arquivos</a>
+</div></nav>
 
 <main>
-  <section>
+  <section id="chat">
     <div class="wrap">
       <h2>Converse com o robô</h2>
-      <p class="lead">Teste a conversa abaixo: toque em uma sugestão ou escreva, por exemplo, "quero um SUV", "tem Corolla?" ou "quero fazer um test drive no sábado às 10h".</p>
+      <p class="lead">Interaja com a assistente: toque em uma sugestão ou escreva, por exemplo, "quero um SUV", "tem Corolla?", "quero fazer test drive sábado às 10h" ou "vocês entregam em Imperatriz?".</p>
       <div class="demo">
         <div class="phone" aria-label="Simulação de conversa no WhatsApp">
           <div class="screen">
@@ -143,18 +170,18 @@
           </div>
         </div>
         <div class="explain">
-          <div class="step"><div class="num">1</div><div><h3>O cliente chama no WhatsApp</h3><p>A mensagem chega ao n8n pela API oficial da Meta. O telefone é procurado na base de clientes: se for novo, é cadastrado na hora.</p></div></div>
-          <div class="step"><div class="num">2</div><div><h3>O Gemini entende e consulta os carros</h3><p>O agente de IA lê a pergunta, consulta a aba Carros e responde só com o que existe: nunca inventa preço ou carro.</p></div></div>
-          <div class="step"><div class="num">3</div><div><h3>Envia foto e convida para a loja</h3><p>Quando identifica o carro, o robô manda a foto com modelo e preço e convida para um test drive. A visita marcada vai para a aba Visitas.</p></div></div>
-          <div class="step"><div class="num">4</div><div><h3>Desconto e financiamento vão ao vendedor</h3><p>Negociação continua sendo com gente: o robô passa o cliente para o vendedor.</p></div></div>
-          <div class="step"><div class="num">5</div><div><h3>O que ele não sabe, ele anota</h3><p>Se o cliente pergunta algo que não está na planilha (garantia, entrega, feriado), o robô não inventa: avisa que vai verificar e registra a pergunta na aba Perguntas sem resposta, para a loja ensinar a resposta depois.</p></div></div>
+          <div class="step"><div class="num">1</div><div><h3>O cliente chama no WhatsApp</h3><p>A mensagem chega ao n8n, e o cliente novo é cadastrado pelo telefone.</p></div></div>
+          <div class="step"><div class="num">2</div><div><h3>O Gemini atende</h3><p>Entende a pergunta e responde com os carros e preços reais da planilha.</p></div></div>
+          <div class="step"><div class="num">3</div><div><h3>Envia a foto e convida para a loja</h3><p>Manda a foto do carro com modelo e preço e agenda o test drive.</p></div></div>
+          <div class="step"><div class="num">4</div><div><h3>Desconto e financiamento vão ao vendedor</h3><p>Negociação continua sendo com gente.</p></div></div>
+          <div class="step"><div class="num">5</div><div><h3>O que não sabe, vira relatório</h3><p>Não inventa: avisa o cliente e registra a pergunta na aba Perguntas sem resposta do Google Sheets, para a loja ensinar ao robô.</p></div></div>
           <p class="note">Com o n8n ligado no computador da apresentação, quem responde é a IA de verdade: o fluxo do n8n com o Gemini, conhecendo todo o estoque (o topo do chat mostra "IA conectada"). Sem o n8n, a página usa uma simulação com regras simples e os mesmos dados (aparece "modo simulação").</p>
         </div>
       </div>
     </div>
   </section>
 
-  <section>
+  <section id="catalogo-sec">
     <div class="wrap">
       <h2>Catálogo que o robô consulta</h2>
       <p class="lead">A aba Carros da planilha: 11 veículos com versão, preço, status e link da foto. O robô só oferece os que estão disponíveis.</p>
@@ -162,7 +189,30 @@
     </div>
   </section>
 
-  <section>
+  <section id="tecnologias">
+    <div class="wrap">
+      <h2>Tecnologias e para que cada uma serve</h2>
+      <p class="lead">Cada peça tem um papel no atendimento.</p>
+      <div class="tech">
+        <div class="tc"><div class="ic" style="background:#FBE3E6">⚙️</div><div><h3>n8n</h3><p>Orquestra tudo: recebe as mensagens, chama a IA, consulta e grava nas bases, envia lembretes e relatórios.</p></div></div>
+        <div class="tc"><div class="ic" style="background:#E6EAF8">✨</div><div><h3>Gemini 3.1 Flash-Lite</h3><p>A inteligência da assistente: entende a pergunta e responde com base no estoque da loja.</p></div></div>
+        <div class="tc"><div class="ic" style="background:#E3F6EA">💬</div><div><h3>WhatsApp Cloud API</h3><p>Canal oficial da Meta: recebe as mensagens e envia respostas, fotos, lembretes e parabéns.</p></div></div>
+        <div class="tc"><div class="ic" style="background:#EEE6F8">🖥️</div><div><h3>VPS (Hostinger)</h3><p>Servidor onde o n8n fica ligado 24h, com endereço público para o WhatsApp alcançar.</p></div></div>
+        <div class="tc"><div class="ic" style="background:#E3F6EA">📊</div><div><h3>Google Sheets</h3><p>Bases que a loja edita: carros, clientes, visitas, vendas e perguntas sem resposta.</p></div></div>
+        <div class="tc"><div class="ic" style="background:#E6F0F8">🐘</div><div><h3>PostgreSQL</h3><p>Memória das conversas (o robô lembra o cliente dias depois) e contador do limite diário de uso da IA.</p></div></div>
+        <div class="tc"><div class="ic" style="background:#FFF2D6">🖼️</div><div><h3>Hospedagem de imagens</h3><p>Fotos dos carros com link público, enviadas no WhatsApp com modelo e preço.</p></div></div>
+        <div class="tc"><div class="ic" style="background:#FBE3E6">📧</div><div><h3>Gmail</h3><p>Envia o relatório semanal de resultados para o gerente.</p></div></div>
+        <div class="tc"><div class="ic" style="background:#E6EAEE">🌐</div><div><h3>GitHub Pages</h3><p>Hospeda esta página de demonstração com o chat da assistente.</p></div></div>
+      </div>
+      <div class="rules">
+        <div class="rule"><b>Não inventa</b>Só oferece carros disponíveis, com o preço da planilha.</div>
+        <div class="rule"><b>Negociação é com gente</b>Desconto, financiamento e troca vão para um vendedor.</div>
+        <div class="rule"><b>Uso da IA com limite</b>Passou do limite diário, o cliente é encaminhado a um vendedor.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="fluxos">
     <div class="wrap">
       <h2>Os quatro fluxos no n8n</h2>
       <p class="lead">Cada fluxo é um arquivo pronto para importar no n8n (Menu › Import from File). Depois é só ligar as credenciais e o link da planilha.</p>
@@ -172,14 +222,25 @@
         <div class="flow"><div class="ic" style="background:#FFF2D6">🎂</div><h3>3 · Aniversário</h3><p>Todo dia às 9h: parabéns para quem faz aniversário e autorizou receber mensagens (LGPD).</p><a href="n8n/fluxo3_aniversario.json">Baixar fluxo</a></div>
         <div class="flow"><div class="ic" style="background:#E6EAEE">📈</div><h3>4 · Relatório</h3><p>Toda segunda às 8h: calcula os indicadores e envia ao gerente um e-mail com o resultado.</p><a href="n8n/fluxo4_relatorio.json">Baixar fluxo</a></div>
       </div>
-      <div class="arch"><b>Como as peças se ligam:</b> as fotos ficam hospedadas com link público, a planilha do Google Sheets guarda as 4 bases, o n8n roda numa VPS (ligado 24h) e conversa com o WhatsApp da Meta e com o Gemini.</div>
+      <div class="arch"><b>Como as peças se ligam:</b> o cliente fala no WhatsApp → o n8n (na VPS) recebe → o Gemini responde com base no Google Sheets → a conversa fica guardada no PostgreSQL → a resposta volta com foto pelo WhatsApp. Um 5º fluxo liga o chat desta página à mesma IA.</div>
     </div>
   </section>
 
-  <section>
+  <section id="relatorios">
     <div class="wrap">
-      <h2>Relatório semanal para o gerente</h2>
-      <p class="lead">O vendedor marca na aba Conversão quem comprou. O n8n junta tudo e manda o resumo por e-mail.</p>
+      <h2>Relatórios para a loja</h2>
+      <p class="lead">Dois relatórios mostram o que o robô traz de resultado e o que ele ainda precisa aprender.</p>
+      <div class="reports">
+        <div class="rcard"><h3>📈 Vendas vindas do robô</h3><p>O vendedor marca na aba Conversão quem comprou. Toda segunda, o n8n envia ao gerente um e-mail com leads, visitas, vendas, taxa de conversão e faturamento.</p>
+          <table class="mini"><tr><th>Indicador</th><th>Semana (teste)</th></tr><tr><td>Leads atendidos</td><td>13</td></tr><tr><td>Vendas fechadas</td><td>2</td></tr><tr><td>Taxa de conversão</td><td>15,4%</td></tr></table></div>
+        <div class="rcard"><h3>❓ Perguntas sem resposta</h3><p>O que a assistente não sabe, ela não inventa: avisa o cliente e registra a pergunta no Google Sheets. A loja vê as dúvidas mais frequentes e ensina as respostas ao robô.</p>
+          <table class="mini"><tr><th>Pergunta do cliente</th><th>Assunto</th><th>Status</th></tr>
+          <tr><td>Aceitam moto como parte do pagamento?</td><td>Troca</td><td class="ok">Respondida</td></tr>
+          <tr><td>A loja abre no feriado de 8 de dezembro?</td><td>Horário</td><td class="pend">Pendente</td></tr>
+          <tr><td>Vocês entregam o carro em Imperatriz?</td><td>Entrega</td><td class="pend">Pendente</td></tr></table></div>
+      </div>
+      <h3 style="margin:30px 0 4px;color:var(--ink)">E-mail semanal para o gerente</h3>
+      <p class="lead">Exemplo do relatório que chega na caixa de entrada.</p>
       <div class="report">
         <img src="relatorio/email.jpg" alt="Exemplo do e-mail de relatório semanal com leads, visitas, vendas, conversão e faturamento">
         <div>
@@ -190,7 +251,7 @@
     </div>
   </section>
 
-  <section>
+  <section id="arquivos">
     <div class="wrap">
       <h2>Arquivos do projeto</h2>
       <p class="lead">Tudo o que é preciso para montar o robô.</p>
@@ -199,7 +260,8 @@
           <li><a href="n8n/fluxo1_atendimento.json">Atendimento</a></li>
           <li><a href="n8n/fluxo2_lembretes.json">Lembretes de visita</a></li>
           <li><a href="n8n/fluxo3_aniversario.json">Aniversário</a></li>
-          <li><a href="n8n/fluxo4_relatorio.json">Relatório semanal</a></li></ul></div>
+          <li><a href="n8n/fluxo4_relatorio.json">Relatório semanal</a></li>
+          <li><a href="n8n/fluxo_chat_site.json">Chat do site (IA)</a></li></ul></div>
         <div class="file"><h3>Bases (CSV para o Google Sheets)</h3><ul>
           <li><a href="dados/carros.csv">Carros</a></li>
           <li><a href="dados/clientes.csv">Clientes</a></li>
