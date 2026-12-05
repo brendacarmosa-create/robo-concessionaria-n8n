@@ -128,6 +128,11 @@
   .rule { background: #FFF6E5; border-radius: 12px; padding: 14px 16px; font-size: 14px; color: #6B4E16; }
   .rule b { display: block; color: #4A3510; margin-bottom: 2px; }
   @media (max-width: 900px) { .tech, .reports, .rules { grid-template-columns: 1fr; } }
+  .marcas{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+  .marca{border:1px solid #d6dbe1;background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer;color:#1f2a37}
+  .marca small{color:#7a8594;margin-left:4px}
+  .marca.on{background:#075E54;border-color:#075E54;color:#fff}
+  .marca.on small{color:#cfe9e4}
 </style>
 </head>
 <body>
@@ -187,6 +192,7 @@
     <div class="wrap">
       <h2>Catálogo que o robô consulta</h2>
       <p class="lead">A aba Carros da planilha: 11 veículos com versão, preço, status e link da foto. O robô só oferece os que estão disponíveis.</p>
+      <div class="marcas" id="marcas" aria-label="Filtrar por marca"></div>
       <div class="grid" id="catalogo"></div>
     </div>
   </section>
@@ -304,8 +310,20 @@ const brl = n => "R$ " + n.toLocaleString("pt-BR");
 const foto = c => `fotos/${c.id.toLowerCase()}.jpg`;
 const km = c => c.km ? c.km.toLocaleString("pt-BR") + " km" : "0 km";
 
+// Marcas (filtro do catálogo)
+const MARCAS = [...new Set(CARROS.map(c => c.marca))];
+let marcaAtiva = "Todas";
+function desenharMarcas() {
+  document.getElementById("marcas").innerHTML = ["Todas", ...MARCAS].map(m => {
+    const n = m === "Todas" ? CARROS.length : CARROS.filter(c => c.marca === m).length;
+    return `<button type="button" class="marca${m === marcaAtiva ? " on" : ""}" data-m="${m}">${m} <small>${n}</small></button>`;
+  }).join("");
+  document.querySelectorAll("#marcas .marca").forEach(b => b.onclick = () => { marcaAtiva = b.dataset.m; desenharMarcas(); desenharCatalogo(); });
+}
+
 // Catálogo
-document.getElementById("catalogo").innerHTML = CARROS.map(c => `
+function desenharCatalogo() {
+document.getElementById("catalogo").innerHTML = CARROS.filter(c => marcaAtiva === "Todas" || c.marca === marcaAtiva).map(c => `
   <article class="car">
     <div class="img"><img src="${foto(c)}" alt="${c.marca} ${c.modelo} ${c.cor.toLowerCase()}" loading="lazy">
       <span class="ilu">${c.real ? "imagem ilustrativa" : "ilustração"}</span></div>
@@ -317,6 +335,8 @@ document.getElementById("catalogo").innerHTML = CARROS.map(c => `
       <span class="status st-${c.status}">${c.status}</span>
     </div>
   </article>`).join("");
+}
+desenharMarcas(); desenharCatalogo();
 
 // Indicadores (mesmas fórmulas da aba Indicadores)
 const KPI = [["13","leads atendidos pelo robô"],["11","visitas agendadas"],["4","clientes compareceram"],["2","vendas fechadas"],["15,4%","taxa de conversão"],["R$ 177.800","faturamento vindo do robô"]];
@@ -355,6 +375,17 @@ function responder(textoOriginal) {
   const dia = t.match(/(hoje|amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|\d{1,2}\/\d{1,2})/);
   const hr = t.match(/(\d{1,2})\s*(h|:|horas)\s*(\d{2})?/);
 
+  const marcaCitada = MARCAS.find(m => t.includes(norm(m)) || (m === "Volkswagen" && /\bvw\b/.test(t)) || (m === "Chevrolet" && /chevr|\bgm\b/.test(t)));
+  if (/marca/.test(t) && !marcaCitada) {
+    return [{ texto: "Trabalhamos com estas marcas: " + MARCAS.join(", ") + " 😊 Quer ver os modelos de alguma delas?" }];
+  }
+  if (marcaCitada && !carro) {
+    const lista = CARROS.filter(c => c.marca === marcaCitada && c.status !== "Vendido");
+    return [{ texto: `Temos sim, ${marcaCitada}! 🚗\n` + lista.map(c => `• ${c.modelo} ${c.ano} (${c.condicao.toLowerCase()}) · ${brl(c.preco)}${c.status === "Reservado" ? " · reservado" : ""}`).join("\n") + "\nQual deles você quer conhecer melhor?" }];
+  }
+  if (/\b(nissan|bmw|audi|mercedes|ford|peugeot|citroen|kia|mitsubishi|byd|chery|caoa)\b/.test(t)) {
+    return [{ texto: "No momento não temos essa marca no estoque 😕 Mas temos " + MARCAS.join(", ") + ". Quer que eu sugira um modelo parecido?" }];
+  }
   if (/desconto|financ|parcel|entrada|troca|avalia/.test(t)) {
     return [{ texto: "Essa parte é com nossos vendedores! 😊 Já avisei a equipe e um vendedor vai te chamar por aqui para falar de condições, financiamento e avaliação do seu carro." }];
   }
@@ -451,7 +482,7 @@ document.getElementById("form").addEventListener("submit", e => {
   e.preventDefault();
   const i = document.getElementById("entrada"); const v = i.value; i.value = ""; enviar(v);
 });
-const SUG = ["Oi, tudo bem?", "Quero um SUV", "Tem Corolla?", "Quanto tá o Polo?", "Qual o mais barato?", "Quero fazer test drive", "Sábado às 10h", "Quero uma simulação de pré-análise de crédito", "Tem desconto à vista?", "Vocês entregam em Imperatriz?"];
+const SUG = ["Oi, tudo bem?", "Quais marcas vocês têm?", "Tem Toyota?", "Quero um SUV", "Tem Corolla?", "Quanto tá o Polo?", "Qual o mais barato?", "Quero fazer test drive", "Sábado às 10h", "Quero uma simulação de pré-análise de crédito", "Tem desconto à vista?", "Vocês entregam em Imperatriz?"];
 document.getElementById("chips").innerHTML = SUG.map(s => `<button class="chip" type="button">${s}</button>`).join("");
 document.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => enviar(b.textContent)));
 bot([{ texto: "Oi! Que bom ter você por aqui 😊 Eu sou a Fernanda, da Ilha Motors. Seja muito bem-vindo(a)! Quer conhecer alguns modelos ou já tem um carro em mente?" }]);
