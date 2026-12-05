@@ -447,6 +447,7 @@ function selo(ia) {
   document.getElementById("modo").textContent = ia ? "IA conectada · n8n + Gemini" : "modo simulação";
   document.getElementById("modo").style.color = ia ? "#B9F6CA" : "#B9E3D9";
 }
+let ultimaFoto = null;
 async function perguntarIA(texto) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 25000);
@@ -466,8 +467,14 @@ async function enviar(texto) {
     try {
       const r = await perguntarIA(texto);
       tp.remove(); selo(true);
-      const c = CARROS.find(x => x.id === r.carro_id);
-      if (c && c.status !== "Vendido") bolha(legenda(c), "bot", foto(c));
+      // Foto: usa o carro marcado pela IA; se ela esquecer, procura o modelo citado na resposta
+      const txt = norm(r.resposta || "");
+      const citados = CARROS.filter(x => x.status !== "Vendido" && (txt.includes(norm(x.modelo)) || (x.modelo === "HR-V" && txt.includes("hrv"))));
+      const c = CARROS.find(x => x.id === r.carro_id) || (citados.length === 1 ? citados[0] : null);
+      const pediuFoto = /foto|imagem|ver o carro/.test(norm(texto));
+      if (c && c.status !== "Vendido" && !r.alerta_vendedor && (c.id !== ultimaFoto || pediuFoto)) {
+        bolha(legenda(c), "bot", foto(c)); ultimaFoto = c.id;
+      }
       bolha(r.resposta || "Desculpe, não entendi. Pode repetir?", "bot");
       if (r.alerta_vendedor) {
         const a = document.createElement("div");
